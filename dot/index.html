@@ -3,15 +3,15 @@
   <head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width, initial-scale=1" />
-<link rel="index" title="Index" href="../genindex/"><link rel="search" title="Search" href="../search/"><link rel="next" title="kia — an AI agent for your terminal" href="../agent/"><link rel="prev" title="Blender Scripts" href="../blender/">
+<link rel="index" title="Index" href="../genindex/"><link rel="search" title="Search" href="../search/"><link rel="next" title="Mesh Renderer" href="../render/"><link rel="prev" title="Video" href="../video/">
         <link rel="prefetch" href="../_static/logo.png" as="image">
 
-    <link rel="shortcut icon" href="../_static/icon.png"><!-- Generated with Sphinx 8.1.3 and Furo 2025.12.19 -->
-        <title>Remesh - kiui 0.3.5 documentation</title>
+    <link rel="shortcut icon" href="../_static/icon.png"><!-- Generated with Sphinx 9.0.4 and Furo 2025.12.19 -->
+        <title>Dotfiles &amp; CLI Tools Setup (kidot) - kiui 0.4.1 documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
-    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link rel="stylesheet" type="text/css" href="../_static/styles/furo-extensions.css?v=8dab3a3b" />
     
     
@@ -164,7 +164,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../"><div class="brand">kiui 0.3.5 documentation</div></a>
+      <a href="../"><div class="brand">kiui 0.4.1 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -175,7 +175,7 @@
           <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
         </button>
       </div>
-      <label class="toc-overlay-icon toc-header-icon no-toc" for="__toc">
+      <label class="toc-overlay-icon toc-header-icon" for="__toc">
         <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
       </label>
     </div>
@@ -205,26 +205,21 @@
   <input type="hidden" name="area" value="default">
 </form>
 <div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree">
-  <p class="caption" role="heading"><span class="caption-text">API</span></p>
-<ul>
-<li class="toctree-l1"><a class="reference internal" href="../mesh/">Mesh</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../camera/">Camera</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../utils/">Utils</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../ops/">Operators</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../vis/">Visualization</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../video/">Video</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../equirect/">Equirectangle Images</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../misc_api/">Misc API</a></li>
-</ul>
-<p class="caption" role="heading"><span class="caption-text">Tool</span></p>
+  <p class="caption" role="heading"><span class="caption-text">Tool</span></p>
 <ul class="current">
 <li class="toctree-l1"><a class="reference internal" href="../sys/">System Utilities</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../render/">Mesh Renderer</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../blender/">Blender Scripts</a></li>
-<li class="toctree-l1 current current-page"><a class="current reference internal" href="#">Remesh</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../agent/"><code class="docutils literal notranslate"><span class="pre">kia</span></code> — an AI agent for your terminal</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../slurm/">Slurm Utilities</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../misc_cli/">Misc CLI</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../video/">Video</a></li>
+<li class="toctree-l1 current current-page"><a class="current reference internal" href="#">Dotfiles &amp; CLI Tools Setup (<code class="docutils literal notranslate"><span class="pre">kidot</span></code>)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../render/">Mesh Renderer</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">API</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../utils/">Utils</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../ops/">Operators</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../camera/">Camera</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../mesh/">Mesh</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../misc_api/">Timer</a></li>
 </ul>
 
 </div>
@@ -245,7 +240,7 @@
         </a>
         <div class="content-icon-container">
           <div class="view-this-page">
-  <a class="muted-link" href="../_sources/remesh.md.txt" title="View this page">
+  <a class="muted-link" href="../_sources/dot.md.txt" title="View this page">
     <svg><use href="#svg-eye"></use></svg>
     <span class="visually-hidden">View this page</span>
   </a>
@@ -258,26 +253,53 @@
               <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
             </button>
           </div>
-          <label class="toc-overlay-icon toc-content-icon no-toc" for="__toc">
+          <label class="toc-overlay-icon toc-content-icon" for="__toc">
             <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
           </label>
         </div>
         <article role="main" id="furo-main-content">
-          <section id="remesh">
-<h1>Remesh<a class="headerlink" href="#remesh" title="Link to this heading">¶</a></h1>
-<p><a class="reference external" href="https://github.com/ashawkey/kiuikit/blob/main/kiui/cli/remesh.py">[source]</a></p>
-<p>We provide a wrapper of <a class="reference external" href="https://github.com/Profactor/continuous-remeshing">Continuous Remeshing</a> for convenience.</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="c1"># install torch_scatter following https://github.com/rusty1s/pytorch_scatter</span>
-<span class="c1"># e.g., for torch2.1.0+cu121</span>
-pip<span class="w"> </span>install<span class="w"> </span>torch-scatter<span class="w"> </span>-f<span class="w"> </span>https://data.pyg.org/whl/torch-2.1.0+cu121.html
+          <section id="dotfiles-cli-tools-setup-kidot">
+<h1>Dotfiles &amp; CLI Tools Setup (<code class="docutils literal notranslate"><span class="pre">kidot</span></code>)<a class="headerlink" href="#dotfiles-cli-tools-setup-kidot" title="Link to this heading">¶</a></h1>
+<p><a class="reference external" href="https://github.com/ashawkey/kiuikit/blob/main/kiui/dot.py">[source]</a></p>
+<p><code class="docutils literal notranslate"><span class="pre">kidot</span></code> provides one-command Linux machine setup for personal dotfiles and standalone CLI tools in <code class="docutils literal notranslate"><span class="pre">~/bin</span></code>. You can retry a failed download by re-running <code class="docutils literal notranslate"><span class="pre">kidot</span></code>; working CLI tools are skipped unless you request an upgrade.</p>
+<section id="usage">
+<h2>Usage<a class="headerlink" href="#usage" title="Link to this heading">¶</a></h2>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="c1"># one-command full setup (dotfiles + ~/bin CLI tools)</span>
+kiui<span class="w"> </span>dot<span class="w">   </span><span class="c1"># or short alias: kidot</span>
+kidot
 
-<span class="c1"># help</span>
-python<span class="w"> </span>-m<span class="w"> </span>kiui.cli.remesh<span class="w"> </span>--help
+<span class="c1"># update CLI tools already installed in ~/bin</span>
+kidot<span class="w"> </span>--upgrade
 
-<span class="c1"># example</span>
-python<span class="w"> </span>-m<span class="w"> </span>kiui.cli.remesh<span class="w"> </span>--mesh<span class="w"> </span>chest.glb<span class="w"> </span>--iters<span class="w"> </span><span class="m">1000</span>
+<span class="c1"># dotfiles only, without downloading tools or cloning Vim plugins</span>
+kidot<span class="w"> </span>--no-tools<span class="w"> </span>--no-vim-plugins
+
+<span class="c1"># optional: only dotfiles or only tools</span>
+kidot<span class="w"> </span>--no-tools
+kidot<span class="w"> </span>--no-dotfiles
 </pre></div>
 </div>
+<p>After setup, run <code class="docutils literal notranslate"><span class="pre">source</span> <span class="pre">~/.bashrc</span></code> (or open a new shell) to load <code class="docutils literal notranslate"><span class="pre">~/.bashrc.kiui</span></code> and prepend <code class="docutils literal notranslate"><span class="pre">~/bin</span></code> to <code class="docutils literal notranslate"><span class="pre">PATH</span></code>.</p>
+</section>
+<section id="what-gets-installed">
+<h2>What gets installed<a class="headerlink" href="#what-gets-installed" title="Link to this heading">¶</a></h2>
+<section id="dotfiles-linux">
+<h3>Dotfiles (Linux)<a class="headerlink" href="#dotfiles-linux" title="Link to this heading">¶</a></h3>
+<ul class="simple">
+<li><p><strong>Bash</strong>: stages <code class="docutils literal notranslate"><span class="pre">~/.bashrc.kiui</span></code> and the guarded loader in <code class="docutils literal notranslate"><span class="pre">~/.bashrc</span></code> as one group. If <code class="docutils literal notranslate"><span class="pre">~/.bashrc</span></code> is a symlink to your dotfiles repository, kidot leaves the link and its target alone. Add the exact loader printed by kidot to the repository file, then retry. A linked <code class="docutils literal notranslate"><span class="pre">.bashrc.kiui</span></code> is kept if it already supplies the template independently; otherwise neither file is changed.</p></li>
+<li><p><strong>Vim</strong>: writes <code class="docutils literal notranslate"><span class="pre">~/.vimrc</span></code> and bootstraps Vundle plugins (<code class="docutils literal notranslate"><span class="pre">molokai</span></code>, <code class="docutils literal notranslate"><span class="pre">vim-colors-solarized</span></code>, <code class="docutils literal notranslate"><span class="pre">nerdtree</span></code>, <code class="docutils literal notranslate"><span class="pre">supertab</span></code>, <code class="docutils literal notranslate"><span class="pre">vim-oscyank</span></code>).</p></li>
+<li><p><strong>tmux</strong>: manages <code class="docutils literal notranslate"><span class="pre">~/.tmux.conf</span></code> and creates <code class="docutils literal notranslate"><span class="pre">~/.tmux.conf.local</span></code> only if absent. Existing customizations, including symlinks to readable files, are kept. A dangling link, non-file, or link that passes through <code class="docutils literal notranslate"><span class="pre">~/.tmux.conf</span></code> is rejected before either file is changed. Requires <code class="docutils literal notranslate"><span class="pre">tmux</span> <span class="pre">&gt;=</span> <span class="pre">2.6</span></code>, <code class="docutils literal notranslate"><span class="pre">perl</span></code> with <code class="docutils literal notranslate"><span class="pre">Time::HiRes</span></code>, <code class="docutils literal notranslate"><span class="pre">awk</span></code>, and <code class="docutils literal notranslate"><span class="pre">sed</span></code>. Startup and reload never prune TPM or its plugins, even if <code class="docutils literal notranslate"><span class="pre">.local</span></code> fails to load or contains an old automatic-cleanup setting. Use TPM’s explicit cleanup binding when you intend to remove plugins.</p></li>
+</ul>
+<p>Changed dotfiles are staged before replacement. The originals (including symlinks themselves) are copied to the <code class="docutils literal notranslate"><span class="pre">~/.kiui-backup-YYYYMMDD-HHMMSS-*</span></code> directory printed in the summary. To restore one, move that entry back to its original name in your home directory. The tmux files are prepared together: if a replacement fails, earlier replacements in the group are undone.</p>
+</section>
+<section id="cli-tools-bin-x86-64-arm64">
+<h3>CLI Tools (<code class="docutils literal notranslate"><span class="pre">~/bin</span></code>, <code class="docutils literal notranslate"><span class="pre">x86_64</span></code> &amp; <code class="docutils literal notranslate"><span class="pre">arm64</span></code>)<a class="headerlink" href="#cli-tools-bin-x86-64-arm64" title="Link to this heading">¶</a></h3>
+<p>Installed as standalone prebuilt binaries without root privileges:</p>
+<p><code class="docutils literal notranslate"><span class="pre">s5cmd</span></code>, <code class="docutils literal notranslate"><span class="pre">rg</span></code> (ripgrep), <code class="docutils literal notranslate"><span class="pre">just</span></code>, <code class="docutils literal notranslate"><span class="pre">gh</span></code>, <code class="docutils literal notranslate"><span class="pre">glab</span></code>, <code class="docutils literal notranslate"><span class="pre">fd</span></code>, <code class="docutils literal notranslate"><span class="pre">fzf</span></code>, <code class="docutils literal notranslate"><span class="pre">jq</span></code>, <code class="docutils literal notranslate"><span class="pre">bat</span></code>, <code class="docutils literal notranslate"><span class="pre">uv</span></code> (+ <code class="docutils literal notranslate"><span class="pre">uvx</span></code>), <code class="docutils literal notranslate"><span class="pre">rclone</span></code>, <code class="docutils literal notranslate"><span class="pre">dust</span></code>, <code class="docutils literal notranslate"><span class="pre">yq</span></code>.</p>
+<p>Release assets are downloaded anonymously over HTTPS, including from release CDNs. Only the initial GitLab API metadata request may use <code class="docutils literal notranslate"><span class="pre">GITLAB_TOKEN</span></code>; redirects never receive it. GitHub release discovery does not use a token.</p>
+<p><code class="docutils literal notranslate"><span class="pre">uv</span></code> and <code class="docutils literal notranslate"><span class="pre">uvx</span></code> are checked and replaced as a pair. If an existing tool set is incomplete or unusable, inspect it and use <code class="docutils literal notranslate"><span class="pre">--upgrade</span></code> to replace it explicitly. Each tool set is smoke-tested in staging and again at its final paths. A failed replacement or check restores previous binaries and removes newly created members. Binary rollback copies are temporary, unlike dotfile backups. If removing a temporary backup directory fails, kidot warns with its path; the cleanup warning does not change the installation or rollback result. These are per-file atomic replacements with rollback on errors, not a crash-atomic transaction across files.</p>
+</section>
+</section>
 </section>
 
         </article>
@@ -285,23 +307,23 @@ python<span class="w"> </span>-m<span class="w"> </span>kiui.cli.remesh<span cla
       <footer>
         
         <div class="related-pages">
-          <a class="next-page" href="../agent/">
+          <a class="next-page" href="../render/">
               <div class="page-info">
                 <div class="context">
                   <span>Next</span>
                 </div>
-                <div class="title"><code class="docutils literal notranslate"><span class="pre">kia</span></code> — an AI agent for your terminal</div>
+                <div class="title">Mesh Renderer</div>
               </div>
               <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
             </a>
-          <a class="prev-page" href="../blender/">
+          <a class="prev-page" href="../video/">
               <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
               <div class="page-info">
                 <div class="context">
                   <span>Previous</span>
                 </div>
                 
-                <div class="title">Blender Scripts</div>
+                <div class="title">Video</div>
                 
               </div>
             </a>
@@ -323,18 +345,42 @@ python<span class="w"> </span>-m<span class="w"> </span>kiui.cli.remesh<span cla
         
       </footer>
     </div>
-    <aside class="toc-drawer no-toc">
+    <aside class="toc-drawer">
       
+      
+      <div class="toc-sticky toc-scroll">
+        <div class="toc-title-container">
+          <span class="toc-title">
+            On this page
+          </span>
+        </div>
+        <div class="toc-tree-container">
+          <div class="toc-tree">
+            <ul>
+<li><a class="reference internal" href="#">Dotfiles &amp; CLI Tools Setup (<code class="docutils literal notranslate"><span class="pre">kidot</span></code>)</a><ul>
+<li><a class="reference internal" href="#usage">Usage</a></li>
+<li><a class="reference internal" href="#what-gets-installed">What gets installed</a><ul>
+<li><a class="reference internal" href="#dotfiles-linux">Dotfiles (Linux)</a></li>
+<li><a class="reference internal" href="#cli-tools-bin-x86-64-arm64">CLI Tools (<code class="docutils literal notranslate"><span class="pre">~/bin</span></code>, <code class="docutils literal notranslate"><span class="pre">x86_64</span></code> &amp; <code class="docutils literal notranslate"><span class="pre">arm64</span></code>)</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+
+          </div>
+        </div>
+      </div>
       
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=0e59f8a3"></script>
-    <script src="../_static/doctools.js?v=9bcbadda"></script>
-    <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+</div><script src="../_static/documentation_options.js?v=2f6eeb8f"></script>
+    <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
     <script src="../_static/copybutton.js?v=f281be69"></script>
-    <script src="../_static/design-tabs.js?v=f930bc37"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
     </body>
 </html>

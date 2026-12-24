@@ -3,15 +3,15 @@
   <head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width, initial-scale=1" />
-<link rel="index" title="Index" href="../genindex/"><link rel="search" title="Search" href="../search/"><link rel="next" title="Utils" href="../utils/"><link rel="prev" title="Mesh" href="../mesh/">
+<link rel="index" title="Index" href="../genindex/"><link rel="search" title="Search" href="../search/"><link rel="next" title="Mesh" href="../mesh/"><link rel="prev" title="Operators" href="../ops/">
         <link rel="prefetch" href="../_static/logo.png" as="image">
 
-    <link rel="shortcut icon" href="../_static/icon.png"><!-- Generated with Sphinx 8.1.3 and Furo 2025.12.19 -->
-        <title>Camera - kiui 0.3.5 documentation</title>
+    <link rel="shortcut icon" href="../_static/icon.png"><!-- Generated with Sphinx 9.0.4 and Furo 2025.12.19 -->
+        <title>Camera - kiui 0.4.1 documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
-    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link rel="stylesheet" type="text/css" href="../_static/styles/furo-extensions.css?v=8dab3a3b" />
     
     
@@ -164,7 +164,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../"><div class="brand">kiui 0.3.5 documentation</div></a>
+      <a href="../"><div class="brand">kiui 0.4.1 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -205,26 +205,21 @@
   <input type="hidden" name="area" value="default">
 </form>
 <div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree">
-  <p class="caption" role="heading"><span class="caption-text">API</span></p>
-<ul class="current">
-<li class="toctree-l1"><a class="reference internal" href="../mesh/">Mesh</a></li>
-<li class="toctree-l1 current current-page"><a class="current reference internal" href="#">Camera</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../utils/">Utils</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../ops/">Operators</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../vis/">Visualization</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../video/">Video</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../equirect/">Equirectangle Images</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../misc_api/">Misc API</a></li>
-</ul>
-<p class="caption" role="heading"><span class="caption-text">Tool</span></p>
+  <p class="caption" role="heading"><span class="caption-text">Tool</span></p>
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="../sys/">System Utilities</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../render/">Mesh Renderer</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../blender/">Blender Scripts</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../remesh/">Remesh</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../agent/"><code class="docutils literal notranslate"><span class="pre">kia</span></code> — an AI agent for your terminal</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../slurm/">Slurm Utilities</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../misc_cli/">Misc CLI</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../video/">Video</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../dot/">Dotfiles &amp; CLI Tools Setup (<code class="docutils literal notranslate"><span class="pre">kidot</span></code>)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../render/">Mesh Renderer</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">API</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../utils/">Utils</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../ops/">Operators</a></li>
+<li class="toctree-l1 current current-page"><a class="current reference internal" href="#">Camera</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../mesh/">Mesh</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../misc_api/">Timer</a></li>
 </ul>
 
 </div>
@@ -280,7 +275,7 @@
  <span class="o">+</span><span class="n">z</span>                 <span class="o">+</span><span class="n">y</span>                                          <span class="o">+</span><span class="n">y</span>
 </pre></div>
 </div>
-<p>A common color code: right = <span class="raw-html-m2r"><span style="color:red">red</span></span>., up = <span class="raw-html-m2r"><span style="color:green">green</span></span>, forward = <span class="raw-html-m2r"><span style="color:blue">blue</span></span> (XYZ=RUF=RGB).</p>
+<p>A common color code: right = <span class="raw-html-m2r"><span style="color:red">red</span>., up = <span style="color:green">green</span>, forward = <span style="color:blue">blue</span></span> (XYZ=RUF=RGB).</p>
 <blockquote>
 <div><p><strong>Left/right-handed notation</strong>: roll your left/right palm from x to y, and your thumb should point to z.</p>
 </div></blockquote>
@@ -410,7 +405,7 @@ And we don’t need to negate any axes during the ray construction:</p>
 <span class="k">def</span><span class="w"> </span><span class="nf">glob_sorted</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
     <span class="n">paths</span> <span class="o">=</span> <span class="n">glob</span><span class="o">.</span><span class="n">glob</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">_natural_key</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
-        <span class="k">return</span> <span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">part</span><span class="p">)</span> <span class="k">if</span> <span class="n">part</span><span class="o">.</span><span class="n">isdigit</span><span class="p">()</span> <span class="k">else</span> <span class="n">part</span> <span class="k">for</span> <span class="n">part</span> <span class="ow">in</span> <span class="n">re</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="sa">r</span><span class="s2">&quot;(\d+)&quot;</span><span class="p">,</span> <span class="n">name</span><span class="p">)]</span>
+        <span class="k">return</span> <span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">part</span><span class="p">)</span> <span class="k">if</span> <span class="n">part</span><span class="o">.</span><span class="n">isdigit</span><span class="p">()</span> <span class="k">else</span> <span class="n">part</span> <span class="k">for</span> <span class="n">part</span> <span class="ow">in</span> <span class="n">re</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="sa">r</span><span class="s2">"(\d+)"</span><span class="p">,</span> <span class="n">name</span><span class="p">)]</span>
     <span class="k">return</span> <span class="nb">sorted</span><span class="p">(</span>
         <span class="n">paths</span><span class="p">,</span>
         <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">p</span><span class="p">:</span> <span class="n">_natural_key</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">splitext</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">basename</span><span class="p">(</span><span class="n">p</span><span class="p">))[</span><span class="mi">0</span><span class="p">]),</span>
@@ -420,16 +415,16 @@ And we don’t need to negate any axes during the ray construction:</p>
     <span class="k">assert</span> <span class="n">point_cloud</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="n">colors</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
     <span class="n">vertices</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span>
         <span class="n">point_cloud</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span>
-        <span class="n">dtype</span><span class="o">=</span><span class="p">[(</span><span class="s2">&quot;x&quot;</span><span class="p">,</span> <span class="s2">&quot;f4&quot;</span><span class="p">),</span> <span class="p">(</span><span class="s2">&quot;y&quot;</span><span class="p">,</span> <span class="s2">&quot;f4&quot;</span><span class="p">),</span> <span class="p">(</span><span class="s2">&quot;z&quot;</span><span class="p">,</span> <span class="s2">&quot;f4&quot;</span><span class="p">),</span> <span class="p">(</span><span class="s2">&quot;red&quot;</span><span class="p">,</span> <span class="s2">&quot;u1&quot;</span><span class="p">),</span> <span class="p">(</span><span class="s2">&quot;green&quot;</span><span class="p">,</span> <span class="s2">&quot;u1&quot;</span><span class="p">),</span> <span class="p">(</span><span class="s2">&quot;blue&quot;</span><span class="p">,</span> <span class="s2">&quot;u1&quot;</span><span class="p">)],</span>
+        <span class="n">dtype</span><span class="o">=</span><span class="p">[(</span><span class="s2">"x"</span><span class="p">,</span> <span class="s2">"f4"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"y"</span><span class="p">,</span> <span class="s2">"f4"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"z"</span><span class="p">,</span> <span class="s2">"f4"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"red"</span><span class="p">,</span> <span class="s2">"u1"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"green"</span><span class="p">,</span> <span class="s2">"u1"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"blue"</span><span class="p">,</span> <span class="s2">"u1"</span><span class="p">)],</span>
     <span class="p">)</span>
-    <span class="n">vertices</span><span class="p">[</span><span class="s2">&quot;x&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">point_cloud</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
-    <span class="n">vertices</span><span class="p">[</span><span class="s2">&quot;y&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">point_cloud</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
-    <span class="n">vertices</span><span class="p">[</span><span class="s2">&quot;z&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">point_cloud</span><span class="p">[:,</span> <span class="mi">2</span><span class="p">]</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
-    <span class="n">vertices</span><span class="p">[</span><span class="s2">&quot;red&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">colors</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">uint8</span><span class="p">)</span>
-    <span class="n">vertices</span><span class="p">[</span><span class="s2">&quot;green&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">colors</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">uint8</span><span class="p">)</span>
-    <span class="n">vertices</span><span class="p">[</span><span class="s2">&quot;blue&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="n">colors</span><span class="p">[:,</span> <span class="mi">2</span><span class="p">]</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">uint8</span><span class="p">)</span>
-    <span class="n">el</span> <span class="o">=</span> <span class="n">PlyElement</span><span class="o">.</span><span class="n">describe</span><span class="p">(</span><span class="n">vertices</span><span class="p">,</span> <span class="s2">&quot;vertex&quot;</span><span class="p">)</span>
-    <span class="n">os</span><span class="o">.</span><span class="n">makedirs</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">dirname</span><span class="p">(</span><span class="n">file_path</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">&quot;.&quot;</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">vertices</span><span class="p">[</span><span class="s2">"x"</span><span class="p">]</span> <span class="o">=</span> <span class="n">point_cloud</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
+    <span class="n">vertices</span><span class="p">[</span><span class="s2">"y"</span><span class="p">]</span> <span class="o">=</span> <span class="n">point_cloud</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
+    <span class="n">vertices</span><span class="p">[</span><span class="s2">"z"</span><span class="p">]</span> <span class="o">=</span> <span class="n">point_cloud</span><span class="p">[:,</span> <span class="mi">2</span><span class="p">]</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
+    <span class="n">vertices</span><span class="p">[</span><span class="s2">"red"</span><span class="p">]</span> <span class="o">=</span> <span class="n">colors</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">uint8</span><span class="p">)</span>
+    <span class="n">vertices</span><span class="p">[</span><span class="s2">"green"</span><span class="p">]</span> <span class="o">=</span> <span class="n">colors</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">uint8</span><span class="p">)</span>
+    <span class="n">vertices</span><span class="p">[</span><span class="s2">"blue"</span><span class="p">]</span> <span class="o">=</span> <span class="n">colors</span><span class="p">[:,</span> <span class="mi">2</span><span class="p">]</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">uint8</span><span class="p">)</span>
+    <span class="n">el</span> <span class="o">=</span> <span class="n">PlyElement</span><span class="o">.</span><span class="n">describe</span><span class="p">(</span><span class="n">vertices</span><span class="p">,</span> <span class="s2">"vertex"</span><span class="p">)</span>
+    <span class="n">os</span><span class="o">.</span><span class="n">makedirs</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">dirname</span><span class="p">(</span><span class="n">file_path</span><span class="p">)</span> <span class="ow">or</span> <span class="s2">"."</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
     <span class="n">PlyData</span><span class="p">([</span><span class="n">el</span><span class="p">])</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">file_path</span><span class="p">)</span>
 
 
@@ -437,21 +432,21 @@ And we don’t need to negate any axes during the ray construction:</p>
 
     <span class="c1"># load camera</span>
     <span class="n">cam_params</span> <span class="o">=</span> <span class="n">kiui</span><span class="o">.</span><span class="n">read_json</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
-    <span class="n">width</span><span class="p">,</span> <span class="n">height</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">cam_params</span><span class="p">[</span><span class="s1">&#39;renderProductResolution&#39;</span><span class="p">][</span><span class="mi">0</span><span class="p">]),</span> <span class="nb">int</span><span class="p">(</span><span class="n">cam_params</span><span class="p">[</span><span class="s1">&#39;renderProductResolution&#39;</span><span class="p">][</span><span class="mi">1</span><span class="p">])</span>
-    <span class="n">proj</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">cam_params</span><span class="p">[</span><span class="s2">&quot;cameraProjection&quot;</span><span class="p">])</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="mi">4</span><span class="p">,</span> <span class="mi">4</span><span class="p">)</span><span class="o">.</span><span class="n">T</span> <span class="c1"># [4, 4], perspective projection (T is for col-major to row-major)</span>
-    <span class="n">w2c</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">cam_params</span><span class="p">[</span><span class="s2">&quot;cameraViewTransform&quot;</span><span class="p">])</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="mi">4</span><span class="p">,</span> <span class="mi">4</span><span class="p">)</span><span class="o">.</span><span class="n">T</span> <span class="c1"># [4, 4], world2cam</span>
+    <span class="n">width</span><span class="p">,</span> <span class="n">height</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">cam_params</span><span class="p">[</span><span class="s1">'renderProductResolution'</span><span class="p">][</span><span class="mi">0</span><span class="p">]),</span> <span class="nb">int</span><span class="p">(</span><span class="n">cam_params</span><span class="p">[</span><span class="s1">'renderProductResolution'</span><span class="p">][</span><span class="mi">1</span><span class="p">])</span>
+    <span class="n">proj</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">cam_params</span><span class="p">[</span><span class="s2">"cameraProjection"</span><span class="p">])</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="mi">4</span><span class="p">,</span> <span class="mi">4</span><span class="p">)</span><span class="o">.</span><span class="n">T</span> <span class="c1"># [4, 4], perspective projection (T is for col-major to row-major)</span>
+    <span class="n">w2c</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">cam_params</span><span class="p">[</span><span class="s2">"cameraViewTransform"</span><span class="p">])</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="mi">4</span><span class="p">,</span> <span class="mi">4</span><span class="p">)</span><span class="o">.</span><span class="n">T</span> <span class="c1"># [4, 4], world2cam</span>
 
     <span class="c1"># get intrinsics from projection matrix</span>
     <span class="n">fx</span> <span class="o">=</span> <span class="n">proj</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span> <span class="o">*</span> <span class="p">(</span><span class="n">width</span> <span class="o">/</span> <span class="mf">2.0</span><span class="p">)</span>
-    <span class="n">fy</span> <span class="o">=</span> <span class="n">proj</span><span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">]</span> <span class="o">*</span> <span class="p">(</span><span class="n">height</span> <span class="o">/</span> <span class="mf">2.0</span><span class="p">)</span>
+    <span class="n">fy</span> <span class="o">=</span> <span class="nb">abs</span><span class="p">(</span><span class="n">proj</span><span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">])</span> <span class="o">*</span> <span class="p">(</span><span class="n">height</span> <span class="o">/</span> <span class="mf">2.0</span><span class="p">)</span>
     <span class="n">cx</span> <span class="o">=</span> <span class="p">(</span><span class="mf">1.0</span> <span class="o">-</span> <span class="n">proj</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">2</span><span class="p">])</span> <span class="o">*</span> <span class="p">(</span><span class="n">width</span> <span class="o">/</span> <span class="mf">2.0</span><span class="p">)</span>
-    <span class="n">cy</span> <span class="o">=</span> <span class="p">(</span><span class="mf">1.0</span> <span class="o">-</span> <span class="n">proj</span><span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">])</span> <span class="o">*</span> <span class="p">(</span><span class="n">height</span> <span class="o">/</span> <span class="mf">2.0</span><span class="p">)</span>
+    <span class="n">cy</span> <span class="o">=</span> <span class="p">(</span><span class="mf">1.0</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">sign</span><span class="p">(</span><span class="n">proj</span><span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">])</span> <span class="o">*</span> <span class="n">proj</span><span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">])</span> <span class="o">*</span> <span class="p">(</span><span class="n">height</span> <span class="o">/</span> <span class="mf">2.0</span><span class="p">)</span>
 
     <span class="n">c2w</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">inv</span><span class="p">(</span><span class="n">w2c</span><span class="p">)</span>
 
     <span class="c1"># load depth</span>
-    <span class="n">path_depth</span> <span class="o">=</span> <span class="n">path</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">&quot;camera_params&quot;</span><span class="p">,</span> <span class="s2">&quot;distance_to_camera&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">&quot;.json&quot;</span><span class="p">,</span> <span class="s2">&quot;.exr&quot;</span><span class="p">)</span>
-    <span class="n">depth</span> <span class="o">=</span> <span class="n">kiui</span><span class="o">.</span><span class="n">read_image</span><span class="p">(</span><span class="n">path_depth</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s2">&quot;float&quot;</span><span class="p">)</span>
+    <span class="n">path_depth</span> <span class="o">=</span> <span class="n">path</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"camera_params"</span><span class="p">,</span> <span class="s2">"distance_to_camera"</span><span class="p">)</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">".json"</span><span class="p">,</span> <span class="s2">".exr"</span><span class="p">)</span>
+    <span class="n">depth</span> <span class="o">=</span> <span class="n">kiui</span><span class="o">.</span><span class="n">read_image</span><span class="p">(</span><span class="n">path_depth</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s2">"float"</span><span class="p">)</span>
     <span class="n">depth</span> <span class="o">=</span> <span class="n">depth</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span> <span class="c1"># [H, W]</span>
 
     <span class="c1"># downsample depth and intrinsics for visualization</span>
@@ -473,10 +468,10 @@ And we don’t need to negate any axes during the ray construction:</p>
     <span class="c1"># c2w[:, 1] *= -1</span>
     <span class="c1"># c2w[:, 2] *= -1</span>
 
-    <span class="c1"># or toggle the rays construction (but don&#39;t do both!).</span>
+    <span class="c1"># or toggle the rays construction (but don't do both!).</span>
     <span class="n">OPENGL_RAYS</span> <span class="o">=</span> <span class="kc">True</span>
 
-    <span class="n">x</span><span class="p">,</span> <span class="n">y</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">meshgrid</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">d_width</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">d_height</span><span class="p">),</span> <span class="n">indexing</span><span class="o">=</span><span class="s2">&quot;xy&quot;</span><span class="p">)</span>
+    <span class="n">x</span><span class="p">,</span> <span class="n">y</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">meshgrid</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">d_width</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">d_height</span><span class="p">),</span> <span class="n">indexing</span><span class="o">=</span><span class="s2">"xy"</span><span class="p">)</span>
     <span class="n">x</span> <span class="o">=</span> <span class="n">x</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span>
     <span class="n">y</span> <span class="o">=</span> <span class="n">y</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">)</span>
     <span class="n">rays_d</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">stack</span><span class="p">([</span>
@@ -497,8 +492,8 @@ And we don’t need to negate any axes during the ray construction:</p>
     <span class="n">points</span> <span class="o">=</span> <span class="n">rays_d</span><span class="p">[</span><span class="n">valid_mask</span><span class="p">]</span> <span class="o">*</span> <span class="n">d_depth</span><span class="p">[</span><span class="n">valid_mask</span><span class="p">][:,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">+</span> <span class="n">rays_o</span><span class="p">[</span><span class="n">valid_mask</span><span class="p">]</span> <span class="c1"># [N, 3] in world space</span>
 
     <span class="c1"># load rgb for color visualization</span>
-    <span class="n">path_rgb</span> <span class="o">=</span> <span class="n">path</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">&quot;camera_params&quot;</span><span class="p">,</span> <span class="s2">&quot;ldr_color&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">&quot;.json&quot;</span><span class="p">,</span> <span class="s2">&quot;.png&quot;</span><span class="p">)</span>
-    <span class="n">rgb</span> <span class="o">=</span> <span class="n">kiui</span><span class="o">.</span><span class="n">read_image</span><span class="p">(</span><span class="n">path_rgb</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s2">&quot;float&quot;</span><span class="p">)</span> <span class="c1"># [H, W, 3]</span>
+    <span class="n">path_rgb</span> <span class="o">=</span> <span class="n">path</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"camera_params"</span><span class="p">,</span> <span class="s2">"ldr_color"</span><span class="p">)</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">".json"</span><span class="p">,</span> <span class="s2">".png"</span><span class="p">)</span>
+    <span class="n">rgb</span> <span class="o">=</span> <span class="n">kiui</span><span class="o">.</span><span class="n">read_image</span><span class="p">(</span><span class="n">path_rgb</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s2">"float"</span><span class="p">)</span> <span class="c1"># [H, W, 3]</span>
     <span class="n">d_rgb</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">resize</span><span class="p">(</span><span class="n">rgb</span><span class="p">,</span> <span class="p">(</span><span class="n">d_width</span><span class="p">,</span> <span class="n">d_height</span><span class="p">),</span> <span class="n">interpolation</span><span class="o">=</span><span class="n">cv2</span><span class="o">.</span><span class="n">INTER_AREA</span><span class="p">)</span>
     <span class="n">d_rgb</span> <span class="o">=</span> <span class="n">d_rgb</span><span class="p">[</span><span class="n">valid_mask</span><span class="p">]</span>  <span class="c1"># [N, 3]</span>
 
@@ -535,7 +530,7 @@ And we don’t need to negate any axes during the ray construction:</p>
     <span class="n">axis_colors_np</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">stack</span><span class="p">(</span><span class="n">axis_colors</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">axis_points_np</span><span class="p">,</span> <span class="n">axis_colors_np</span>
 
-<span class="n">camera_paths</span> <span class="o">=</span> <span class="n">glob_sorted</span><span class="p">(</span><span class="s2">&quot;camera_params/*.json&quot;</span><span class="p">)</span>
+<span class="n">camera_paths</span> <span class="o">=</span> <span class="n">glob_sorted</span><span class="p">(</span><span class="s2">"camera_params/*.json"</span><span class="p">)</span>
 
 <span class="n">all_c2ws</span> <span class="o">=</span> <span class="p">[]</span>
 <span class="n">all_points</span> <span class="o">=</span> <span class="p">[]</span>
@@ -557,7 +552,7 @@ And we don’t need to negate any axes during the ray construction:</p>
 <span class="n">all_colors</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">all_colors</span> <span class="o">*</span> <span class="mf">255.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">255.0</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">uint8</span><span class="p">)</span>
 
 <span class="c1"># save colored point cloud (e.g., check with meshlab)</span>
-<span class="n">export_ply_with_color</span><span class="p">(</span><span class="n">all_points</span><span class="p">,</span> <span class="n">all_colors</span><span class="p">,</span> <span class="s2">&quot;world_pointcloud.ply&quot;</span><span class="p">)</span>
+<span class="n">export_ply_with_color</span><span class="p">(</span><span class="n">all_points</span><span class="p">,</span> <span class="n">all_colors</span><span class="p">,</span> <span class="s2">"world_pointcloud.ply"</span><span class="p">)</span>
 </pre></div>
 </div>
 </section>
@@ -568,6 +563,491 @@ And we don’t need to negate any axes during the ray construction:</p>
 <p class="admonition-title">Note</p>
 <p>the camera API is designed to be <cite>numpy</cite> based and un-batched!</p>
 </div>
+<dl class="py function" id="module-kiui.cam">
+<dt class="sig sig-object py" id="kiui.cam.to_homo">
+<span class="sig-prename descclassname"><span class="pre">kiui.cam.</span></span><span class="sig-name descname"><span class="pre">to_homo</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">mat</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">ndarray</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">eye</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">bool</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">ndarray</span></span></span><a class="reference internal" href="../_modules/kiui/cam/#to_homo"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#kiui.cam.to_homo" title="Link to this definition">¶</a></dt>
+<dd><p>Append a homogeneous row to a matrix.
+:param mat: Input matrix of shape [3, 4] or [2, 3].
+:type mat: np.ndarray
+:param eye: Whether to append a homogeneous “eye” row. Defaults to True.
+:type eye: bool, optional</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Homogeneous matrix of shape [4, 4] or [3, 3].</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p>np.ndarray</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="kiui.cam.intr_to_K">
+<span class="sig-prename descclassname"><span class="pre">kiui.cam.</span></span><span class="sig-name descname"><span class="pre">intr_to_K</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">intr</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/kiui/cam/#intr_to_K"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#kiui.cam.intr_to_K" title="Link to this definition">¶</a></dt>
+<dd><p>convert intrinsics [fx, fy, cx, cy] to calibration matrix K [3, 3].</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>intr</strong> (<em>np.ndarray</em>) – camera intrinsics, float [4] as [fx, fy, cx, cy]</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>calibration matrix K, float [3, 3]</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>np.ndarray</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="kiui.cam.K_to_intr">
+<span class="sig-prename descclassname"><span class="pre">kiui.cam.</span></span><span class="sig-name descname"><span class="pre">K_to_intr</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">K</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/kiui/cam/#K_to_intr"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#kiui.cam.K_to_intr" title="Link to this definition">¶</a></dt>
+<dd><p>convert calibration matrix K [3, 3] to intrinsics [fx, fy, cx, cy].</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>K</strong> (<em>np.ndarray</em>) – calibration matrix, float [3, 3]</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>intrinsics, float [4] as [fx, fy, cx, cy]</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>np.ndarray</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="kiui.cam.fov_to_intr">
+<span class="sig-prename descclassname"><span class="pre">kiui.cam.</span></span><span class="sig-name descname"><span class="pre">fov_to_intr</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">fov</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">width</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">height</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">is_degree</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/kiui/cam/#fov_to_intr"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#kiui.cam.fov_to_intr" title="Link to this definition">¶</a></dt>
+<dd><p>convert field of view [fovx, fovy] to intrinsics [fx, fy, cx, cy].</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>fov</strong> (<em>np.ndarray</em>) – field of view, float [2] as [fovx, fovy]</p></li>
+<li><p><strong>width</strong> (<em>int</em>) – image width</p></li>
+<li><p><strong>height</strong> (<em>int</em>) – image height</p></li>
+<li><p><strong>is_degree</strong> (<em>bool</em><em>, </em><em>optional</em>) – whether fov is in degree. Defaults to True.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>intrinsics, float [4] as [fx, fy, cx, cy]</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>np.ndarray</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="kiui.cam.intr_to_fov">
+<span class="sig-prename descclassname"><span class="pre">kiui.cam.</span></span><span class="sig-name descname"><span class="pre">intr_to_fov</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">intr</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">width</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">height</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">is_degree</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/kiui/cam/#intr_to_fov"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#kiui.cam.intr_to_fov" title="Link to this definition">¶</a></dt>
+<dd><p>convert intrinsics [fx, fy, cx, cy] to field of view [fovx, fovy].</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>intr</strong> (<em>np.ndarray</em>) – intrinsics, float [4] as [fx, fy, cx, cy]</p></li>
+<li><p><strong>width</strong> (<em>int</em>) – image width</p></li>
+<li><p><strong>height</strong> (<em>int</em>) – image height</p></li>
+<li><p><strong>is_degree</strong> (<em>bool</em><em>, </em><em>optional</em>) – whether to return fov in degree. Defaults to True.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>field of view, float [2] as [fovx, fovy]</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>np.ndarray</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="kiui.cam.fov_to_K">
+<span class="sig-prename descclassname"><span class="pre">kiui.cam.</span></span><span class="sig-name descname"><span class="pre">fov_to_K</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">fov</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">width</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">height</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">is_degree</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/kiui/cam/#fov_to_K"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#kiui.cam.fov_to_K" title="Link to this definition">¶</a></dt>
+<dd><p>convert field of view [fovx, fovy] to calibration matrix K [3, 3].</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="kiui.cam.K_to_fov">
+<span class="sig-prename descclassname"><span class="pre">kiui.cam.</span></span><span class="sig-name descname"><span class="pre">K_to_fov</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">K</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">width</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">height</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">is_degree</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/kiui/cam/#K_to_fov"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#kiui.cam.K_to_fov" title="Link to this definition">¶</a></dt>
+<dd><p>convert calibration matrix K [3, 3] to field of view [fovx, fovy].</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="kiui.cam.perspective_to_intr">
+<span class="sig-prename descclassname"><span class="pre">kiui.cam.</span></span><span class="sig-name descname"><span class="pre">perspective_to_intr</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">proj</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">width</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">height</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/kiui/cam/#perspective_to_intr"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#kiui.cam.perspective_to_intr" title="Link to this definition">¶</a></dt>
+<dd><p>convert a perspective projection matrix to intrinsics [fx, fy, cx, cy].</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>proj</strong> (<em>np.ndarray</em>) – perspective projection matrix, float [4, 4]</p></li>
+<li><p><strong>width</strong> (<em>int</em>) – image width</p></li>
+<li><p><strong>height</strong> (<em>int</em>) – image height</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>intrinsics, float [4] as [fx, fy, cx, cy]</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>np.ndarray</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="kiui.cam.get_rays">
+<span class="sig-prename descclassname"><span class="pre">kiui.cam.</span></span><span class="sig-name descname"><span class="pre">get_rays</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">pose</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">h</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">w</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fovy</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">opengl</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">normalize_dir</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/kiui/cam/#get_rays"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#kiui.cam.get_rays" title="Link to this definition">¶</a></dt>
+<dd><p>construct rays origin and direction from a camera pose.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>pose</strong> (<em>np.ndarray</em>) – camera pose, float [4, 4]</p></li>
+<li><p><strong>h</strong> (<em>int</em>) – image height</p></li>
+<li><p><strong>w</strong> (<em>int</em>) – image width</p></li>
+<li><p><strong>fovy</strong> (<em>float</em>) – field of view in degree along y-axis.</p></li>
+<li><p><strong>opengl</strong> (<em>bool</em><em>, </em><em>optional</em>) – whether to use the OpenGL camera convention. Defaults to True.</p></li>
+<li><p><strong>normalize_dir</strong> (<em>bool</em><em>, </em><em>optional</em>) – whether to normalize the ray directions. Defaults to True.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>rays_o and rays_d, both are float [h, w, 3]</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Tuple[np.ndarray]</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="kiui.cam.pose_to_extr">
+<span class="sig-prename descclassname"><span class="pre">kiui.cam.</span></span><span class="sig-name descname"><span class="pre">pose_to_extr</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">pose</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/kiui/cam/#pose_to_extr"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#kiui.cam.pose_to_extr" title="Link to this definition">¶</a></dt>
+<dd><p>convert camera pose (cam2world) to extrinsics (world2cam).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>pose</strong> (<em>np.ndarray</em>) – camera pose matrix (cam2world), float [4, 4]</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>camera extrinsics matrix (world2cam), float [4, 4]</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>np.ndarray</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="kiui.cam.extr_to_pose">
+<span class="sig-prename descclassname"><span class="pre">kiui.cam.</span></span><span class="sig-name descname"><span class="pre">extr_to_pose</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">extr</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/kiui/cam/#extr_to_pose"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#kiui.cam.extr_to_pose" title="Link to this definition">¶</a></dt>
+<dd><p>convert camera extrinsics (world2cam) to pose (cam2world).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>extr</strong> (<em>np.ndarray</em>) – camera extrinsics matrix (world2cam), float [4, 4]</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>camera pose matrix (cam2world), float [4, 4]</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>np.ndarray</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="kiui.cam.se3_to_matrix">
+<span class="sig-prename descclassname"><span class="pre">kiui.cam.</span></span><span class="sig-name descname"><span class="pre">se3_to_matrix</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">se3</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/kiui/cam/#se3_to_matrix"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#kiui.cam.se3_to_matrix" title="Link to this definition">¶</a></dt>
+<dd><p>convert [tx, ty, tz, qx, qy, qz, qw] to a [4, 4] R|t camera matrix (it can be c2w or w2c!).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>se3</strong> (<em>np.ndarray</em>) – camera parameters, float [7] as [tx, ty, tz, qx, qy, qz, qw]</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>c2w/w2c matrix, float [4, 4]</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>np.ndarray</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="kiui.cam.matrix_to_se3">
+<span class="sig-prename descclassname"><span class="pre">kiui.cam.</span></span><span class="sig-name descname"><span class="pre">matrix_to_se3</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">matrix</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/kiui/cam/#matrix_to_se3"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#kiui.cam.matrix_to_se3" title="Link to this definition">¶</a></dt>
+<dd><p>convert a [4, 4] R|t camera matrix to [tx, ty, tz, qx, qy, qz, qw].</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>matrix</strong> (<em>np.ndarray</em>) – c2w/w2c matrix, float [4, 4]</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>camera parameters, float [7] as [tx, ty, tz, qx, qy, qz, qw]</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>np.ndarray</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="kiui.cam.look_at">
+<span class="sig-prename descclassname"><span class="pre">kiui.cam.</span></span><span class="sig-name descname"><span class="pre">look_at</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">campos</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">target</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">opengl</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/kiui/cam/#look_at"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#kiui.cam.look_at" title="Link to this definition">¶</a></dt>
+<dd><p>construct pose rotation matrix by look-at.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>campos</strong> (<em>np.ndarray</em>) – camera position, float [3]</p></li>
+<li><p><strong>target</strong> (<em>np.ndarray</em>) – look at target, float [3]</p></li>
+<li><p><strong>opengl</strong> (<em>bool</em><em>, </em><em>optional</em>) – whether use opengl camera convention (forward direction is target –&gt; camera). Defaults to True.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>the camera pose rotation matrix, float [3, 3], normalized.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>np.ndarray</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="kiui.cam.orbit_camera">
+<span class="sig-prename descclassname"><span class="pre">kiui.cam.</span></span><span class="sig-name descname"><span class="pre">orbit_camera</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">elevation</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">azimuth</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">radius</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">is_degree</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">target</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">opengl</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/kiui/cam/#orbit_camera"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#kiui.cam.orbit_camera" title="Link to this definition">¶</a></dt>
+<dd><p>construct a camera pose matrix orbiting a target with elevation &amp; azimuth angle.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>elevation</strong> (<em>float</em>) – elevation in (-90, 90), from +y to -y is (-90, 90)</p></li>
+<li><p><strong>azimuth</strong> (<em>float</em>) – azimuth in (-180, 180), from +z to +x is (0, 90)</p></li>
+<li><p><strong>radius</strong> (<em>float</em><em>, </em><em>optional</em>) – camera radius. Defaults to 1.</p></li>
+<li><p><strong>is_degree</strong> (<em>bool</em><em>, </em><em>optional</em>) – if the angles are in degree. Defaults to True.</p></li>
+<li><p><strong>target</strong> (<em>np.ndarray</em><em>, </em><em>optional</em>) – look at target position. Defaults to None.</p></li>
+<li><p><strong>opengl</strong> (<em>bool</em><em>, </em><em>optional</em>) – whether to use OpenGL camera convention. Defaults to True.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>the camera pose matrix, float [4, 4]</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>np.ndarray</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="kiui.cam.undo_orbit_camera">
+<span class="sig-prename descclassname"><span class="pre">kiui.cam.</span></span><span class="sig-name descname"><span class="pre">undo_orbit_camera</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">T</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">is_degree</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/kiui/cam/#undo_orbit_camera"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#kiui.cam.undo_orbit_camera" title="Link to this definition">¶</a></dt>
+<dd><p>undo an orbital camera pose matrix to elevation &amp; azimuth</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>T</strong> (<em>np.ndarray</em>) – camera pose matrix, float [4, 4], must be an orbital camera targeting at (0, 0, 0)!</p></li>
+<li><p><strong>is_degree</strong> (<em>bool</em><em>, </em><em>optional</em>) – whether to return angles in degree. Defaults to True.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>elevation, azimuth, and radius.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Tuple[float]</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="kiui.cam.get_perspective">
+<span class="sig-prename descclassname"><span class="pre">kiui.cam.</span></span><span class="sig-name descname"><span class="pre">get_perspective</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">fovy</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">aspect</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">near</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.01</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">far</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1000</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/kiui/cam/#get_perspective"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#kiui.cam.get_perspective" title="Link to this definition">¶</a></dt>
+<dd><p>construct a perspective matrix from fovy.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>fovy</strong> (<em>float</em>) – field of view in degree along y-axis.</p></li>
+<li><p><strong>aspect</strong> (<em>int</em><em>, </em><em>optional</em>) – aspect ratio. Defaults to 1.</p></li>
+<li><p><strong>near</strong> (<em>float</em><em>, </em><em>optional</em>) – near clip plane. Defaults to 0.01.</p></li>
+<li><p><strong>far</strong> (<em>int</em><em>, </em><em>optional</em>) – far clip plane. Defaults to 1000.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>perspective matrix, float [4, 4]</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>np.ndarray</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="kiui.cam.OrbitCamera">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">kiui.cam.</span></span><span class="sig-name descname"><span class="pre">OrbitCamera</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">W</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">H</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">r</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fovy</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">60</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">near</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.01</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">far</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">100</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/kiui/cam/#OrbitCamera"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#kiui.cam.OrbitCamera" title="Link to this definition">¶</a></dt>
+<dd><p>An orbital camera class.</p>
+<dl class="py method">
+<dt class="sig sig-object py" id="kiui.cam.OrbitCamera.__init__">
+<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">W</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">H</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">r</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fovy</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">60</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">near</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.01</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">far</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">100</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/kiui/cam/#OrbitCamera.__init__"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#kiui.cam.OrbitCamera.__init__" title="Link to this definition">¶</a></dt>
+<dd><p>init function</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>W</strong> (<em>int</em>) – image width</p></li>
+<li><p><strong>H</strong> (<em>int</em>) – image height</p></li>
+<li><p><strong>r</strong> (<em>float</em><em>, </em><em>optional</em>) – camera radius. Defaults to 2.</p></li>
+<li><p><strong>fovy</strong> (<em>float</em><em>, </em><em>optional</em>) – camera field of view in degree along y-axis. Defaults to 60.</p></li>
+<li><p><strong>near</strong> (<em>float</em><em>, </em><em>optional</em>) – near clip plane. Defaults to 0.01.</p></li>
+<li><p><strong>far</strong> (<em>float</em><em>, </em><em>optional</em>) – far clip plane. Defaults to 100.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="kiui.cam.OrbitCamera.fovx">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">fovx</span></span><a class="headerlink" href="#kiui.cam.OrbitCamera.fovx" title="Link to this definition">¶</a></dt>
+<dd><p>get the field of view in radians along x-axis</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>field of view in radians along x-axis</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p>float</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="kiui.cam.OrbitCamera.campos">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">campos</span></span><a class="headerlink" href="#kiui.cam.OrbitCamera.campos" title="Link to this definition">¶</a></dt>
+<dd><p>get the camera position</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>camera position, float [3]</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p>np.ndarray</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="kiui.cam.OrbitCamera.pose">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">pose</span></span><a class="headerlink" href="#kiui.cam.OrbitCamera.pose" title="Link to this definition">¶</a></dt>
+<dd><p>get the camera pose matrix (cam2world)</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>camera pose, float [4, 4]</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p>np.ndarray</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="kiui.cam.OrbitCamera.view">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">view</span></span><a class="headerlink" href="#kiui.cam.OrbitCamera.view" title="Link to this definition">¶</a></dt>
+<dd><p>get the camera view matrix (world2cam, inverse of cam2world)</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>camera view, float [4, 4]</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p>np.ndarray</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="kiui.cam.OrbitCamera.perspective">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">perspective</span></span><a class="headerlink" href="#kiui.cam.OrbitCamera.perspective" title="Link to this definition">¶</a></dt>
+<dd><p>get the perspective matrix</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>camera perspective, float [4, 4]</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p>np.ndarray</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="kiui.cam.OrbitCamera.intrinsics">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">intrinsics</span></span><a class="headerlink" href="#kiui.cam.OrbitCamera.intrinsics" title="Link to this definition">¶</a></dt>
+<dd><p>get the camera intrinsics</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>intrinsics (fx, fy, cx, cy), float [4]</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p>np.ndarray</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="kiui.cam.OrbitCamera.mvp">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">mvp</span></span><a class="headerlink" href="#kiui.cam.OrbitCamera.mvp" title="Link to this definition">¶</a></dt>
+<dd><p>get the MVP (model-view-perspective) matrix.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>camera MVP, float [4, 4]</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p>np.ndarray</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="kiui.cam.OrbitCamera.orbit">
+<span class="sig-name descname"><span class="pre">orbit</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">dx</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dy</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/kiui/cam/#OrbitCamera.orbit"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#kiui.cam.OrbitCamera.orbit" title="Link to this definition">¶</a></dt>
+<dd><p>rotate along camera up/side axis!</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>dx</strong> (<em>float</em>) – delta step along x (up).</p></li>
+<li><p><strong>dy</strong> (<em>float</em>) – delta step along y (side).</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="kiui.cam.OrbitCamera.scale">
+<span class="sig-name descname"><span class="pre">scale</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">delta</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/kiui/cam/#OrbitCamera.scale"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#kiui.cam.OrbitCamera.scale" title="Link to this definition">¶</a></dt>
+<dd><p>scale the camera.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>delta</strong> (<em>float</em>) – delta step.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="kiui.cam.OrbitCamera.pan">
+<span class="sig-name descname"><span class="pre">pan</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">dx</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dy</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dz</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/kiui/cam/#OrbitCamera.pan"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#kiui.cam.OrbitCamera.pan" title="Link to this definition">¶</a></dt>
+<dd><p>pan the camera.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>dx</strong> (<em>float</em>) – delta step along x.</p></li>
+<li><p><strong>dy</strong> (<em>float</em>) – delta step along y.</p></li>
+<li><p><strong>dz</strong> (<em>float</em><em>, </em><em>optional</em>) – delta step along x. Defaults to 0.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="kiui.cam.OrbitCamera.from_angle">
+<span class="sig-name descname"><span class="pre">from_angle</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">elevation</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">azimuth</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">is_degree</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/kiui/cam/#OrbitCamera.from_angle"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#kiui.cam.OrbitCamera.from_angle" title="Link to this definition">¶</a></dt>
+<dd><p>set the camera pose from elevation &amp; azimuth angle.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>elevation</strong> (<em>float</em>) – elevation in (-90, 90), from +y to -y is (-90, 90)</p></li>
+<li><p><strong>azimuth</strong> (<em>float</em>) – azimuth in (-180, 180), from +z to +x is (0, 90)</p></li>
+<li><p><strong>is_degree</strong> (<em>bool</em><em>, </em><em>optional</em>) – whether the angles are in degree. Defaults to True.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+</dd></dl>
+
 </section>
 </section>
 
@@ -576,23 +1056,23 @@ And we don’t need to negate any axes during the ray construction:</p>
       <footer>
         
         <div class="related-pages">
-          <a class="next-page" href="../utils/">
+          <a class="next-page" href="../mesh/">
               <div class="page-info">
                 <div class="context">
                   <span>Next</span>
                 </div>
-                <div class="title">Utils</div>
+                <div class="title">Mesh</div>
               </div>
               <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
             </a>
-          <a class="prev-page" href="../mesh/">
+          <a class="prev-page" href="../ops/">
               <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
               <div class="page-info">
                 <div class="context">
                   <span>Previous</span>
                 </div>
                 
-                <div class="title">Mesh</div>
+                <div class="title">Operators</div>
                 
               </div>
             </a>
@@ -634,7 +1114,41 @@ And we don’t need to negate any axes during the ray construction:</p>
 <li><a class="reference internal" href="#given-a-poorly-documented-dataset-of-cameras-and-depth-maps-how-to-make-sure-its-conventions">Given a poorly-documented dataset of cameras (and depth maps), how to make sure its conventions?</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#api">API</a></li>
+<li><a class="reference internal" href="#api">API</a><ul>
+<li><a class="reference internal" href="#kiui.cam.to_homo"><code class="docutils literal notranslate"><span class="pre">to_homo()</span></code></a></li>
+<li><a class="reference internal" href="#kiui.cam.intr_to_K"><code class="docutils literal notranslate"><span class="pre">intr_to_K()</span></code></a></li>
+<li><a class="reference internal" href="#kiui.cam.K_to_intr"><code class="docutils literal notranslate"><span class="pre">K_to_intr()</span></code></a></li>
+<li><a class="reference internal" href="#kiui.cam.fov_to_intr"><code class="docutils literal notranslate"><span class="pre">fov_to_intr()</span></code></a></li>
+<li><a class="reference internal" href="#kiui.cam.intr_to_fov"><code class="docutils literal notranslate"><span class="pre">intr_to_fov()</span></code></a></li>
+<li><a class="reference internal" href="#kiui.cam.fov_to_K"><code class="docutils literal notranslate"><span class="pre">fov_to_K()</span></code></a></li>
+<li><a class="reference internal" href="#kiui.cam.K_to_fov"><code class="docutils literal notranslate"><span class="pre">K_to_fov()</span></code></a></li>
+<li><a class="reference internal" href="#kiui.cam.perspective_to_intr"><code class="docutils literal notranslate"><span class="pre">perspective_to_intr()</span></code></a></li>
+<li><a class="reference internal" href="#kiui.cam.get_rays"><code class="docutils literal notranslate"><span class="pre">get_rays()</span></code></a></li>
+<li><a class="reference internal" href="#kiui.cam.pose_to_extr"><code class="docutils literal notranslate"><span class="pre">pose_to_extr()</span></code></a></li>
+<li><a class="reference internal" href="#kiui.cam.extr_to_pose"><code class="docutils literal notranslate"><span class="pre">extr_to_pose()</span></code></a></li>
+<li><a class="reference internal" href="#kiui.cam.se3_to_matrix"><code class="docutils literal notranslate"><span class="pre">se3_to_matrix()</span></code></a></li>
+<li><a class="reference internal" href="#kiui.cam.matrix_to_se3"><code class="docutils literal notranslate"><span class="pre">matrix_to_se3()</span></code></a></li>
+<li><a class="reference internal" href="#kiui.cam.look_at"><code class="docutils literal notranslate"><span class="pre">look_at()</span></code></a></li>
+<li><a class="reference internal" href="#kiui.cam.orbit_camera"><code class="docutils literal notranslate"><span class="pre">orbit_camera()</span></code></a></li>
+<li><a class="reference internal" href="#kiui.cam.undo_orbit_camera"><code class="docutils literal notranslate"><span class="pre">undo_orbit_camera()</span></code></a></li>
+<li><a class="reference internal" href="#kiui.cam.get_perspective"><code class="docutils literal notranslate"><span class="pre">get_perspective()</span></code></a></li>
+<li><a class="reference internal" href="#kiui.cam.OrbitCamera"><code class="docutils literal notranslate"><span class="pre">OrbitCamera</span></code></a><ul>
+<li><a class="reference internal" href="#kiui.cam.OrbitCamera.__init__"><code class="docutils literal notranslate"><span class="pre">OrbitCamera.__init__()</span></code></a></li>
+<li><a class="reference internal" href="#kiui.cam.OrbitCamera.fovx"><code class="docutils literal notranslate"><span class="pre">OrbitCamera.fovx</span></code></a></li>
+<li><a class="reference internal" href="#kiui.cam.OrbitCamera.campos"><code class="docutils literal notranslate"><span class="pre">OrbitCamera.campos</span></code></a></li>
+<li><a class="reference internal" href="#kiui.cam.OrbitCamera.pose"><code class="docutils literal notranslate"><span class="pre">OrbitCamera.pose</span></code></a></li>
+<li><a class="reference internal" href="#kiui.cam.OrbitCamera.view"><code class="docutils literal notranslate"><span class="pre">OrbitCamera.view</span></code></a></li>
+<li><a class="reference internal" href="#kiui.cam.OrbitCamera.perspective"><code class="docutils literal notranslate"><span class="pre">OrbitCamera.perspective</span></code></a></li>
+<li><a class="reference internal" href="#kiui.cam.OrbitCamera.intrinsics"><code class="docutils literal notranslate"><span class="pre">OrbitCamera.intrinsics</span></code></a></li>
+<li><a class="reference internal" href="#kiui.cam.OrbitCamera.mvp"><code class="docutils literal notranslate"><span class="pre">OrbitCamera.mvp</span></code></a></li>
+<li><a class="reference internal" href="#kiui.cam.OrbitCamera.orbit"><code class="docutils literal notranslate"><span class="pre">OrbitCamera.orbit()</span></code></a></li>
+<li><a class="reference internal" href="#kiui.cam.OrbitCamera.scale"><code class="docutils literal notranslate"><span class="pre">OrbitCamera.scale()</span></code></a></li>
+<li><a class="reference internal" href="#kiui.cam.OrbitCamera.pan"><code class="docutils literal notranslate"><span class="pre">OrbitCamera.pan()</span></code></a></li>
+<li><a class="reference internal" href="#kiui.cam.OrbitCamera.from_angle"><code class="docutils literal notranslate"><span class="pre">OrbitCamera.from_angle()</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
 </ul>
 </li>
 </ul>
@@ -646,12 +1160,12 @@ And we don’t need to negate any axes during the ray construction:</p>
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=0e59f8a3"></script>
-    <script src="../_static/doctools.js?v=9bcbadda"></script>
-    <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+</div><script src="../_static/documentation_options.js?v=2f6eeb8f"></script>
+    <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
     <script src="../_static/copybutton.js?v=f281be69"></script>
-    <script src="../_static/design-tabs.js?v=f930bc37"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
     </body>
 </html>

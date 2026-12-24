@@ -3,15 +3,15 @@
   <head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width, initial-scale=1" />
-<link rel="index" title="Index" href="../genindex/"><link rel="search" title="Search" href="../search/"><link rel="next" title="System Utilities" href="../sys/"><link rel="prev" title="Equirectangle Images" href="../equirect/">
+<link rel="index" title="Index" href="../genindex/"><link rel="search" title="Search" href="../search/"><link rel="prev" title="Mesh" href="../mesh/">
         <link rel="prefetch" href="../_static/logo.png" as="image">
 
-    <link rel="shortcut icon" href="../_static/icon.png"><!-- Generated with Sphinx 8.1.3 and Furo 2025.12.19 -->
-        <title>Misc API - kiui 0.3.5 documentation</title>
+    <link rel="shortcut icon" href="../_static/icon.png"><!-- Generated with Sphinx 9.0.4 and Furo 2025.12.19 -->
+        <title>Timer - kiui 0.4.1 documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=d111a655" />
     <link rel="stylesheet" type="text/css" href="../_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
-    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
     <link rel="stylesheet" type="text/css" href="../_static/styles/furo-extensions.css?v=8dab3a3b" />
     
     
@@ -164,7 +164,7 @@
       </label>
     </div>
     <div class="header-center">
-      <a href="../"><div class="brand">kiui 0.3.5 documentation</div></a>
+      <a href="../"><div class="brand">kiui 0.4.1 documentation</div></a>
     </div>
     <div class="header-right">
       <div class="theme-toggle-container theme-toggle-header">
@@ -205,26 +205,21 @@
   <input type="hidden" name="area" value="default">
 </form>
 <div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree">
-  <p class="caption" role="heading"><span class="caption-text">API</span></p>
-<ul class="current">
-<li class="toctree-l1"><a class="reference internal" href="../mesh/">Mesh</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../camera/">Camera</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../utils/">Utils</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../ops/">Operators</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../vis/">Visualization</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../video/">Video</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../equirect/">Equirectangle Images</a></li>
-<li class="toctree-l1 current current-page"><a class="current reference internal" href="#">Misc API</a></li>
-</ul>
-<p class="caption" role="heading"><span class="caption-text">Tool</span></p>
+  <p class="caption" role="heading"><span class="caption-text">Tool</span></p>
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="../sys/">System Utilities</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../render/">Mesh Renderer</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../blender/">Blender Scripts</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../remesh/">Remesh</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../agent/"><code class="docutils literal notranslate"><span class="pre">kia</span></code> — an AI agent for your terminal</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../slurm/">Slurm Utilities</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../misc_cli/">Misc CLI</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../video/">Video</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../dot/">Dotfiles &amp; CLI Tools Setup (<code class="docutils literal notranslate"><span class="pre">kidot</span></code>)</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../render/">Mesh Renderer</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">API</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../utils/">Utils</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../ops/">Operators</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../camera/">Camera</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../mesh/">Mesh</a></li>
+<li class="toctree-l1 current current-page"><a class="current reference internal" href="#">Timer</a></li>
 </ul>
 
 </div>
@@ -263,23 +258,22 @@
           </label>
         </div>
         <article role="main" id="furo-main-content">
-          <section id="misc-api">
-<h1>Misc API<a class="headerlink" href="#misc-api" title="Link to this heading">¶</a></h1>
-<p>Miscellaneous API.</p>
+          <section id="timer">
+<h1>Timer<a class="headerlink" href="#timer" title="Link to this heading">¶</a></h1>
 <section id="sync-timer">
 <h2>Sync timer<a class="headerlink" href="#sync-timer" title="Link to this heading">¶</a></h2>
 <dl class="py class">
 <dt class="sig sig-object py" id="kiui.timer.sync_timer">
-<em class="property"><span class="pre">class</span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">kiui.timer.</span></span><span class="sig-name descname"><span class="pre">sync_timer</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name=None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">flag_env='TIMER'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">logger_func=&lt;built-in</span> <span class="pre">function</span> <span class="pre">print&gt;</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/kiui/timer/#sync_timer"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#kiui.timer.sync_timer" title="Link to this definition">¶</a></dt>
-<dd><p>Synchronized timer to count the inference time of <cite>nn.Module.forward</cite> or else.</p>
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">kiui.timer.</span></span><span class="sig-name descname"><span class="pre">sync_timer</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">flag_env</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'TIMER'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">logger_func</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;built-in</span> <span class="pre">function</span> <span class="pre">print&gt;</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/kiui/timer/#sync_timer"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#kiui.timer.sync_timer" title="Link to this definition">¶</a></dt>
+<dd><p>Synchronized timer to measure execution time (CUDA-synchronized when PyTorch CUDA is active, else wall-clock).</p>
 <p><a class="reference internal" href="#kiui.timer.sync_timer" title="kiui.timer.sync_timer"><code class="xref py py-class docutils literal notranslate"><span class="pre">sync_timer</span></code></a> can be used as a context manager or a decorator.</p>
 <p>Example as context manager:</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">with</span> <span class="n">timer</span><span class="p">(</span><span class="s1">&#39;name&#39;</span><span class="p">):</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="k">with</span> <span class="n">sync_timer</span><span class="p">(</span><span class="s1">'name'</span><span class="p">):</span>
     <span class="n">run</span><span class="p">()</span>
 </pre></div>
 </div>
 <p>Example as decorator:</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="nd">@timer</span><span class="p">(</span><span class="s1">&#39;name&#39;</span><span class="p">)</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="nd">@sync_timer</span><span class="p">(</span><span class="s1">'name'</span><span class="p">)</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">run</span><span class="p">():</span>
     <span class="k">pass</span>
 </pre></div>
@@ -295,21 +289,15 @@
 </dl>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p>Set environment variable <code class="docutils literal notranslate"><span class="pre">$flag_env</span></code> to <code class="docutils literal notranslate"><span class="pre">1</span></code> to enable logging! default is <code class="docutils literal notranslate"><span class="pre">TIMER=1</span></code>.</p>
+<p>Set environment variable <code class="docutils literal notranslate"><span class="pre">$flag_env</span></code> to <code class="docutils literal notranslate"><span class="pre">1</span></code> to enable logging (default: <code class="docutils literal notranslate"><span class="pre">TIMER=1</span></code>).</p>
 </div>
 <dl class="py method">
 <dt class="sig sig-object py" id="kiui.timer.sync_timer.__init__">
-<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name=None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">flag_env='TIMER'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">logger_func=&lt;built-in</span> <span class="pre">function</span> <span class="pre">print&gt;</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/kiui/timer/#sync_timer.__init__"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#kiui.timer.sync_timer.__init__" title="Link to this definition">¶</a></dt>
+<span class="sig-name descname"><span class="pre">__init__</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">flag_env</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'TIMER'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">logger_func</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">&lt;built-in</span> <span class="pre">function</span> <span class="pre">print&gt;</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/kiui/timer/#sync_timer.__init__"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#kiui.timer.sync_timer.__init__" title="Link to this definition">¶</a></dt>
 <dd></dd></dl>
 
 </dd></dl>
 
-</section>
-<section id="super-resolution">
-<h2>Super-resolution<a class="headerlink" href="#super-resolution" title="Link to this heading">¶</a></h2>
-</section>
-<section id="grid-put">
-<h2>Grid-put<a class="headerlink" href="#grid-put" title="Link to this heading">¶</a></h2>
 </section>
 </section>
 
@@ -318,23 +306,15 @@
       <footer>
         
         <div class="related-pages">
-          <a class="next-page" href="../sys/">
-              <div class="page-info">
-                <div class="context">
-                  <span>Next</span>
-                </div>
-                <div class="title">System Utilities</div>
-              </div>
-              <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
-            </a>
-          <a class="prev-page" href="../equirect/">
+          
+          <a class="prev-page" href="../mesh/">
               <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
               <div class="page-info">
                 <div class="context">
                   <span>Previous</span>
                 </div>
                 
-                <div class="title">Equirectangle Images</div>
+                <div class="title">Mesh</div>
                 
               </div>
             </a>
@@ -368,7 +348,7 @@
         <div class="toc-tree-container">
           <div class="toc-tree">
             <ul>
-<li><a class="reference internal" href="#">Misc API</a><ul>
+<li><a class="reference internal" href="#">Timer</a><ul>
 <li><a class="reference internal" href="#sync-timer">Sync timer</a><ul>
 <li><a class="reference internal" href="#kiui.timer.sync_timer"><code class="docutils literal notranslate"><span class="pre">sync_timer</span></code></a><ul>
 <li><a class="reference internal" href="#kiui.timer.sync_timer.__init__"><code class="docutils literal notranslate"><span class="pre">sync_timer.__init__()</span></code></a></li>
@@ -376,8 +356,6 @@
 </li>
 </ul>
 </li>
-<li><a class="reference internal" href="#super-resolution">Super-resolution</a></li>
-<li><a class="reference internal" href="#grid-put">Grid-put</a></li>
 </ul>
 </li>
 </ul>
@@ -389,12 +367,12 @@
       
     </aside>
   </div>
-</div><script src="../_static/documentation_options.js?v=0e59f8a3"></script>
-    <script src="../_static/doctools.js?v=9bcbadda"></script>
-    <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+</div><script src="../_static/documentation_options.js?v=2f6eeb8f"></script>
+    <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/scripts/furo.js?v=46bd48cc"></script>
     <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
     <script src="../_static/copybutton.js?v=f281be69"></script>
-    <script src="../_static/design-tabs.js?v=f930bc37"></script>
+    <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
     </body>
 </html>

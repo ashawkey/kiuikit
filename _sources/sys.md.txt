@@ -2,11 +2,12 @@
 
 [[source]](https://github.com/ashawkey/kiuikit/blob/main/kiui/sys.py)
 
-`kiui` ships a small system inspection CLI called `kiss` (implemented in `kiui/sys.py`).
+`kiui` ships a small system inspection CLI available as `kiui sys` or its short alias `kiss` (implemented in `kiui/sys.py`).
 
 ## Examples
 ```bash
 # help
+kiui sys --help
 kiss --help
 
 # print OS/system information

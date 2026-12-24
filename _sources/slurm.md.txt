@@ -2,13 +2,13 @@
 
 [[source]](https://github.com/ashawkey/kiuikit/blob/main/kiui/slurm.py)
 
-Wraps Slurm CLI with clean and beautiful output using `rich` tables and panels.
+`kiui slurm` and `ks` run the same commands. Add `--computer` (or `-c`) to a table query for tab-separated output. A successful empty queue prints just the header and exits with status 0. If a required Slurm command fails, the CLI reports the error on stderr and exits nonzero; do not treat that as an empty result.
 
 ## Examples
 
 ```bash
-python -m kiui.slurm --help
-# short cut:
+kiui slurm --help
+# short alias:
 ks --help
 
 # check cluster information (sinfo) — partitions, nodes, state with color
@@ -41,7 +41,7 @@ ks h # short cut
 # check job history for the last 7 days
 ks h -d 7
 
-# check job history for all users
+# check job history for all visible users (sacct --allusers; cluster access rules still apply)
 ks h -a
 
 # ── Log viewing ────────────────────────────────────────────────────
@@ -84,6 +84,12 @@ ks c # short cut
 # Direct cancel specific job(s) by ID
 ks c <jobid>
 ks c <jobid1> <jobid2>
+ks c <jobid> -u <username>  # also require this owner
+
+# List pending jobs for the current user, confirm, then cancel only matching IDs
+ks c --pending
+# Same workflow for all active jobs belonging to a selected user
+ks c --all -u <username>
 
 # ── Pending jobs ───────────────────────────────────────────────────
 
@@ -106,3 +112,11 @@ ks u -n 10
 # Filter usage by partition
 ks u -p batch
 ```
+
+**Cancellation scope.** In all modes, including explicit job IDs, the default owner is the passwd name of the process's **effective UID**, not `$USER` or `$LOGNAME`. If it cannot be resolved, specify `-u USER`; this selects an owner, not additional privileges. Before asking for confirmation, `ks` shows the owner, state restriction and exact IDs. The final `scancel` retains that owner and those IDs. Explicit IDs cannot be combined with `--all` or `--pending`. `SCANCEL_STATE` is not a substitute for an explicit `--pending` request.
+
+**Pending-only guarantee.** A job may start while you are confirming. `ks c --pending` therefore requires the controller to check `--state=PENDING` in the cancellation RPC itself. Merely accepting `--ctld` is not enough. For a nonempty local selection, `ks` checks **both** `scancel --version` and the controller's `SLURM_VERSION` in `scontrol show config` (not `scontrol --version`). Both must report a stable version of at least **23.11.6**, or **23.11.7** for array tasks/ranges. Unknown versions, failed probes, step/federated or unrecognized IDs, and routing/interactive overrides (`SLURM_CLUSTERS`, `SCANCEL_INTERACTIVE`, `SCANCEL_SIBLING`) are refused. No per-job or unfiltered retry is made. Cancels without a state condition do not require these version probes. Success means the request was sent, not that every listed ID still matched.
+
+Sources: SchedMD's [23.11.6 RPC change and 23.11.7 array fix](https://github.com/SchedMD/slurm/blob/slurm-23-11-7-1/NEWS#L4-L69), [controller handler](https://github.com/SchedMD/slurm/blob/slurm-23-11-7-1/src/slurmctld/proc_req.c#L6043-L6064), and [scancel `--ctld` exceptions](https://slurm.schedmd.com/scancel.html#OPT_ctld).
+
+**Usage counts.** GPUs are estimated from each running job's per-node request (`squeue %b`), not measured utilization or authoritative allocation totals. For example, `gres/gpu:3090:2,gres/gpu:a100:1` requests three GPUs per node. Requests not represented in `%b` are not counted. Nodes are summed per job (shared nodes can count more than once), and Pending counts `squeue` rows (an unexpanded array may occupy one row).

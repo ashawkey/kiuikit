@@ -178,9 +178,9 @@ def load_data(path: str, target_size: tuple[int, int] = (320, 180)):
 
     # get intrinsics from projection matrix
     fx = proj[0, 0] * (width / 2.0)
-    fy = proj[1, 1] * (height / 2.0)
+    fy = abs(proj[1, 1]) * (height / 2.0)
     cx = (1.0 - proj[0, 2]) * (width / 2.0)
-    cy = (1.0 - proj[1, 2]) * (height / 2.0)
+    cy = (1.0 + np.sign(proj[1, 1]) * proj[1, 2]) * (height / 2.0)
 
     c2w = np.linalg.inv(w2c)
 
