@@ -15,6 +15,7 @@ import sys
 import tarfile
 import tempfile
 import urllib.error
+import urllib.parse
 import urllib.request
 import zipfile
 from dataclasses import dataclass
@@ -225,24 +226,28 @@ def _run_cmd(
         return 124, "", "timeout"
 
 
-def _http_headers(host: str) -> dict[str, str]:
-    headers = {"User-Agent": USER_AGENT}
-    if host == "github":
-        token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
-        if token:
-            headers["Authorization"] = f"Bearer {token}"
-    elif host == "gitlab":
-        token = os.environ.get("GITLAB_TOKEN")
-        if token:
-            headers["PRIVATE-TOKEN"] = token
-    return headers
+def _require_https(url: str) -> None:
+    parts = urllib.parse.urlsplit(url)
+    if parts.scheme != "https" or not parts.hostname or parts.username is not None:
+        raise ValueError("Expected an HTTPS release URL without embedded credentials")
+
+
+class _HTTPSRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        _require_https(newurl)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def _open_release(req: urllib.request.Request):
+    _require_https(req.full_url)
+    return urllib.request.build_opener(_HTTPSRedirect).open(req, timeout=HTTP_TIMEOUT)
 
 
 def _resolve_github_latest_tag(repo: str) -> str:
     """Resolve latest GitHub release tag via 302 redirect (avoids REST API rate limits)."""
     url = f"https://github.com/{repo}/releases/latest"
     opener = urllib.request.build_opener(_NoRedirect)
-    req = urllib.request.Request(url, headers=_http_headers("github"))
+    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
     try:
         with opener.open(req, timeout=HTTP_TIMEOUT) as resp:
             final_url = resp.geturl()
@@ -262,8 +267,12 @@ def _resolve_gitlab_latest(repo: str) -> tuple[str, dict[str, str]]:
     """Resolve latest GitLab release tag and asset link map."""
     encoded = repo.replace("/", "%2F")
     url = f"https://gitlab.com/api/v4/projects/{encoded}/releases/permalink/latest"
-    req = urllib.request.Request(url, headers=_http_headers("gitlab"))
-    with urllib.request.urlopen(req, timeout=HTTP_TIMEOUT) as resp:
+    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    token = os.environ.get("GITLAB_TOKEN")
+    if token:
+        # Only the fixed GitLab API request is authenticated, never a redirect.
+        req.add_unredirected_header("PRIVATE-TOKEN", token)
+    with _open_release(req) as resp:
         data = json.loads(resp.read().decode("utf-8"))
     tag = data["tag_name"]
     links = {
@@ -274,9 +283,9 @@ def _resolve_gitlab_latest(repo: str) -> tuple[str, dict[str, str]]:
     return tag, links
 
 
-def _download_file(url: str, dest: Path, host: str) -> None:
-    req = urllib.request.Request(url, headers=_http_headers(host))
-    with urllib.request.urlopen(req, timeout=HTTP_TIMEOUT) as resp, open(dest, "wb") as out:
+def _download_file(url: str, dest: Path) -> None:
+    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    with _open_release(req) as resp, open(dest, "wb") as out:
         shutil.copyfileobj(resp, out)
 
 
@@ -329,20 +338,6 @@ def _extract_binaries(
     return found
 
 
-def _install_executable(src: Path, dest: Path) -> None:
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    fd, tmp_name = tempfile.mkstemp(prefix=f".{dest.name}.tmp.", dir=dest.parent)
-    tmp_path = Path(tmp_name)
-    try:
-        with os.fdopen(fd, "wb") as out, open(src, "rb") as inp:
-            shutil.copyfileobj(inp, out)
-        os.chmod(tmp_path, 0o755)
-        os.replace(tmp_path, dest)
-    except Exception:
-        tmp_path.unlink(missing_ok=True)
-        raise
-
-
 def _binary_version(binary_path: Path, version_args: Sequence[str]) -> Optional[str]:
     rc, out, err = _run_cmd([str(binary_path), *version_args], timeout=10.0)
     if rc != 0:
@@ -366,75 +361,159 @@ class _BackupManager:
             )
             os.chmod(self.backup_dir, 0o700)
         dest = self.backup_dir / target.name
-        shutil.move(str(target), str(dest))
+        if os.path.lexists(dest):
+            raise FileExistsError(f"Backup already exists: {dest}")
+        try:
+            shutil.copy2(target, dest, follow_symlinks=False)
+        except OSError:
+            dest.unlink(missing_ok=True)
+            raise
         return dest
 
 
-def _install_managed_file(
-    target: Path,
-    content: bytes,
-    backups: _BackupManager,
-) -> str:
-    """Install a managed regular file into HOME atomically.
-
-    Returns "skipped", "installed", or "updated".
-    """
-    is_symlink = target.is_symlink()
-    exists = target.exists()
-
-    if exists and not is_symlink and not target.is_file():
-        raise RuntimeError(f"Refusing to replace non-file: {target}")
-
-    if exists and not is_symlink and target.read_bytes() == content:
-        return "skipped"
-
-    existed_before = is_symlink or exists
-    if existed_before:
-        backups.backup(target)
-
-    fd, tmp_name = tempfile.mkstemp(prefix=f".{target.name}.tmp.", dir=target.parent)
-    tmp_path = Path(tmp_name)
+def _replace_group(
+    staged: dict[Path, Path],
+    backups: Optional[_BackupManager] = None,
+    verify: Optional[Callable[[], object]] = None,
+) -> None:
+    """Snapshot all old entries before publishing any file. All paths are on one filesystem."""
+    temporary = backups is None
+    if backups is None:
+        backups = _BackupManager(next(iter(staged)).parent)
+    originals = {}
+    installed = []
+    errors = []
     try:
-        with os.fdopen(fd, "wb") as f:
-            f.write(content)
-        os.chmod(tmp_path, 0o600)
-        os.replace(tmp_path, target)
-    except Exception:
-        tmp_path.unlink(missing_ok=True)
-        raise
+        for target in staged:
+            if not target.is_symlink() and os.path.lexists(target) and not target.is_file():
+                raise RuntimeError(f"Refusing to replace non-file: {target}")
+            originals[target] = backups.backup(target) if os.path.lexists(target) else None
 
-    return "updated" if existed_before else "installed"
+        for target, source in staged.items():
+            os.replace(source, target)
+            installed.append(target)
+        if verify is not None:
+            verify()
+    except BaseException:
+        for target in reversed(installed):
+            try:
+                old = originals[target]
+                if old is None:
+                    target.unlink(missing_ok=True)
+                else:
+                    os.replace(old, target)
+            except OSError as e:
+                errors.append(str(e))
+        if errors:
+            raise RuntimeError(
+                f"Rollback incomplete (backups: {backups.backup_dir}): {'; '.join(errors)}"
+            )
+        raise
+    finally:
+        if temporary and backups.backup_dir is not None and not errors:
+            try:
+                shutil.rmtree(backups.backup_dir)
+            except Exception as e:
+                # Best effort: don't replace a successful commit or the original failure.
+                print(
+                    f"Warning: could not remove temporary backups at {backups.backup_dir}: {e}",
+                    file=sys.stderr,
+                )
+
+
+def _install_managed_files(files: dict[Path, bytes], backups: _BackupManager) -> dict[Path, str]:
+    status = {}
+    pending = {}
+    for target, content in files.items():
+        if not target.is_symlink() and target.exists():
+            if not target.is_file():
+                raise RuntimeError(f"Refusing to replace non-file: {target}")
+            if target.read_bytes() == content:
+                status[target] = "skipped"
+                continue
+        status[target] = "updated" if os.path.lexists(target) else "installed"
+        pending[target] = content
+
+    if pending:
+        with tempfile.TemporaryDirectory(prefix=".kidot-stage-", dir=backups.home) as tmp:
+            staged = {}
+            for target, content in pending.items():
+                source = Path(tmp) / target.name
+                source.write_bytes(content)
+                source.chmod(0o600)
+                staged[target] = source
+            _replace_group(staged, backups)
+    return status
+
+
+def _install_managed_file(target: Path, content: bytes, backups: _BackupManager) -> str:
+    return _install_managed_files({target: content}, backups)[target]
+
+
+def _link_uses(link: Path, entry: Path) -> bool:
+    """Does resolving this link traverse the named directory entry (not just its referent)?"""
+    current = link.parent.resolve()
+    entry = entry.parent.resolve() / entry.name
+    pending = [link.name]
+    hops = 0
+    while pending:
+        part = pending.pop()
+        if part == "..":
+            current = current.parent
+            continue
+        current /= part
+        if current == entry:
+            return True
+        if current.is_symlink():
+            hops += 1
+            if hops > 40:  # Linux pathname resolution limit, including cycles
+                raise RuntimeError(f"Too many symbolic links resolving {link}")
+            dest = current.readlink()
+            if dest.is_absolute():
+                current = Path("/")
+                pending.extend(reversed(dest.parts[1:]))
+            else:
+                current = current.parent
+                pending.extend(reversed(dest.parts))
+    return False
 
 
 def _setup_bash(home: Path, backups: _BackupManager) -> StepResult:
     try:
-        managed_src = (ASSETS_DIR / "bashrc").read_bytes()
-        status_managed = _install_managed_file(home / ".bashrc.kiui", managed_src, backups)
-
-        bashrc_path = home / ".bashrc"
-        if bashrc_path.exists() and not bashrc_path.is_symlink() and not bashrc_path.is_file():
-            raise RuntimeError(f"Refusing to modify non-file: {bashrc_path}")
-
-        existing_text = ""
-        if bashrc_path.exists() and bashrc_path.is_file():
-            existing_text = bashrc_path.read_text(encoding="utf-8", errors="surrogateescape")
-
-        loader_lines = existing_text.splitlines()
-        if BASHRC_LOADER in loader_lines:
-            status_loader = "skipped"
+        managed = home / ".bashrc.kiui"
+        bashrc = home / ".bashrc"
+        template = (ASSETS_DIR / "bashrc").read_bytes()
+        hint = f"Add the loader manually to your Bash configuration: {BASHRC_LOADER}"
+        files = {}
+        if managed.is_symlink():
+            if (
+                not managed.is_file()
+                or _link_uses(managed, bashrc)
+                or managed.read_bytes() != template
+            ):
+                raise RuntimeError(f"Preserving {managed}: first provide an independent kiui fragment. {hint}")
         else:
-            sep = "" if (not existing_text or existing_text.endswith("\n")) else "\n"
-            prefix = f"{existing_text}{sep}\n" if existing_text else ""
-            new_text = f"{prefix}{BASHRC_LOADER}\n"
-            status_loader = _install_managed_file(
-                bashrc_path,
-                new_text.encode("utf-8", errors="surrogateescape"),
-                backups,
-            )
+            files[managed] = template
 
-        if status_managed == "skipped" and status_loader == "skipped":
+        existing = b""
+        if os.path.lexists(bashrc):
+            if not bashrc.is_file() or (bashrc.is_symlink() and _link_uses(bashrc, managed)):
+                raise RuntimeError(f"{bashrc} must be a separate readable file. {hint}")
+            try:
+                existing = bashrc.read_bytes()
+            except OSError as e:
+                raise RuntimeError(f"Cannot read {bashrc}: {e}. {hint}") from e
+        loader = BASHRC_LOADER.encode()
+        if loader not in existing.splitlines():
+            if bashrc.is_symlink():
+                raise RuntimeError(f"Preserving symlink {bashrc}. {hint}")
+            sep = b"" if not existing else (b"\n" if existing.endswith(b"\n") else b"\n\n")
+            files[bashrc] = existing + sep + loader + b"\n"
+
+        statuses = _install_managed_files(files, backups).values()
+        if all(s == "skipped" for s in statuses):
             return StepResult("dotfile", "bash", "skipped", "~/.bashrc.kiui already up to date")
-        overall = "installed" if "installed" in (status_managed, status_loader) else "updated"
+        overall = "installed" if "installed" in statuses else "updated"
         return StepResult("dotfile", "bash", overall, "~/.bashrc.kiui + ~/.bashrc loader")
     except Exception as e:
         return StepResult("dotfile", "bash", "failed", str(e))
@@ -560,13 +639,20 @@ def _setup_tmux(home: Path, backups: _BackupManager) -> StepResult:
         if err:
             return StepResult("dotfile", "tmux", "failed", err)
 
-        s1 = _install_managed_file(home / ".tmux.conf", (ASSETS_DIR / "tmux.conf").read_bytes(), backups)
-        s2 = _install_managed_file(
-            home / ".tmux.conf.local", (ASSETS_DIR / "tmux.conf.local").read_bytes(), backups
-        )
-        if s1 == "skipped" and s2 == "skipped":
+        main = home / ".tmux.conf"
+        local = home / ".tmux.conf.local"
+        files = {}
+        if not os.path.lexists(local):
+            files[local] = (ASSETS_DIR / "tmux.conf.local").read_bytes()
+        elif not local.is_file() or not os.access(local, os.R_OK):
+            raise RuntimeError(f"Existing tmux customization is not a readable file: {local}")
+        elif local.is_symlink() and _link_uses(local, main):
+            raise RuntimeError(f"{local} resolves through {main}; use a separate customization file")
+        files[main] = (ASSETS_DIR / "tmux.conf").read_bytes()
+        statuses = _install_managed_files(files, backups).values()
+        if all(s == "skipped" for s in statuses):
             return StepResult("dotfile", "tmux", "skipped", "~/.tmux.conf(.local) already up to date")
-        overall = "installed" if "installed" in (s1, s2) else "updated"
+        overall = "installed" if "installed" in statuses else "updated"
         return StepResult("dotfile", "tmux", overall, "~/.tmux.conf + ~/.tmux.conf.local")
     except Exception as e:
         return StepResult("dotfile", "tmux", "failed", str(e))
@@ -580,17 +666,28 @@ def _is_executable(path: Path) -> bool:
     return stat.S_ISREG(st.st_mode) and bool(st.st_mode & 0o111)
 
 
-def _setup_tool(spec: ToolSpec, bin_dir: Path, arch: str, *, upgrade: bool) -> StepResult:
-    target = bin_dir / spec.binary
-    all_bins = (spec.binary, *spec.extra_binaries)
-    already_present = all(_is_executable(bin_dir / b) for b in all_bins)
+def _check_tool_binaries(spec: ToolSpec, directory: Path) -> str:
+    versions = {}
+    for name in (spec.binary, *spec.extra_binaries):
+        path = directory / name
+        version = _binary_version(path, spec.version_args) if _is_executable(path) else None
+        if version is None:
+            raise RuntimeError(f"Binary failed smoke check: {path}")
+        versions[name] = version
+    return versions[spec.binary]
 
-    if already_present and not upgrade:
-        ver = _binary_version(target, spec.version_args)
-        if ver is not None:
+
+def _setup_tool(spec: ToolSpec, bin_dir: Path, arch: str, *, upgrade: bool) -> StepResult:
+    all_bins = (spec.binary, *spec.extra_binaries)
+    already_present = any(os.path.lexists(bin_dir / b) for b in all_bins)
+    try:
+        if already_present and not upgrade:
+            try:
+                ver = _check_tool_binaries(spec, bin_dir)
+            except (OSError, RuntimeError) as e:
+                raise RuntimeError(f"{e}; use --upgrade to replace the existing tool set") from e
             return StepResult("tool", spec.name, "skipped", ver)
 
-    try:
         if spec.source == "github":
             tag = _resolve_github_latest_tag(spec.repo)
             asset = spec.asset_name(tag, arch)
@@ -604,17 +701,21 @@ def _setup_tool(spec: ToolSpec, bin_dir: Path, arch: str, *, upgrade: bool) -> S
         else:
             raise ValueError(f"Unknown source: {spec.source}")
 
-        with tempfile.TemporaryDirectory(prefix=f"kidot-{spec.name}-") as tmp_dir:
+        with tempfile.TemporaryDirectory(prefix=f".kidot-{spec.name}-", dir=bin_dir) as tmp_dir:
             tmp_path = Path(tmp_dir)
-            dl_path = tmp_path / asset
-            _download_file(url, dl_path, spec.source)
-            extracted = _extract_binaries(dl_path, spec.archive, all_bins, tmp_path / "extract")
-            for bname, bpath in extracted.items():
-                _install_executable(bpath, bin_dir / bname)
-
-        ver = _binary_version(target, spec.version_args)
-        if ver is None:
-            raise RuntimeError(f"Installed binary failed smoke check: {target}")
+            dl_path = tmp_path / "download"
+            _download_file(url, dl_path)
+            bindir = tmp_path / "bin"
+            bindir.mkdir()
+            extracted = _extract_binaries(dl_path, spec.archive, all_bins, bindir)
+            for name, source in extracted.items():
+                dest = bindir / name
+                if source != dest:  # raw release asset
+                    os.replace(source, dest)
+                dest.chmod(0o755)
+            ver = _check_tool_binaries(spec, bindir)
+            staged = {bin_dir / b: bindir / b for b in all_bins}
+            _replace_group(staged, verify=lambda: _check_tool_binaries(spec, bin_dir))
 
         status = "updated" if already_present else "installed"
         return StepResult("tool", spec.name, status, f"{tag} ({ver})")

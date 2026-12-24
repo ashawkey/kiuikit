@@ -52,6 +52,12 @@ def _load_render_deps():
     _DEPS_LOADED = True
 
 
+def _resolve_size(buffer, width, height):
+    if buffer.shape[:2] == (height, width):
+        return buffer
+    return cv2.resize(buffer, (width, height), interpolation=cv2.INTER_AREA)
+
+
 class GUI:
     def __init__(self, opt):
         _load_render_deps()
@@ -65,7 +71,7 @@ class GUI:
         self.bg_color = torch.ones(3, dtype=torch.float32).cuda() # default white bg
         # self.bg_color = torch.zeros(3, dtype=torch.float32).cuda() # black bg
 
-        self.render_buffer = np.zeros((self.W, self.H, 3), dtype=np.float32)
+        self.render_buffer = np.zeros((self.H, self.W, 3), dtype=np.float32)
         self.need_update = True # camera moved, should reset accumulation
         self.light_dir = np.array([0, 0])
         self.ambient_ratio = 0.5
@@ -79,8 +85,11 @@ class GUI:
 
         # render_mode
         self.render_modes = ['depth', 'normal']
-        if self.mesh.albedo is not None or self.mesh.vc is not None:
+        has_texture = self.mesh.albedo is not None and self.mesh.vt is not None and self.mesh.ft is not None
+        if has_texture or self.mesh.vc is not None:
             self.render_modes.extend(['albedo', 'lambertian'])
+        if opt.pbr:
+            self.render_modes.append('pbr')
         
         if opt.mode in self.render_modes:
             self.mode = opt.mode
@@ -106,8 +115,6 @@ class GUI:
             self.metallic_factor = 1
             self.roughness_factor = 1
 
-            self.render_modes.append('pbr')
-            
         if not opt.force_cuda_rast and (self.wogui or os.name == 'nt'):
             self.glctx = dr.RasterizeGLContext()
         else:
@@ -155,13 +162,17 @@ class GUI:
             normal_image = torch.where(rast[..., 3:] > 0, normal_image, torch.tensor(1.0).to(normal_image.device)) # remove background
             buffer = normal_image[0].detach().cpu().numpy()
         else:
-            # use vertex color if exists
+            texc = None
+            needs_uv = ((self.mesh.vc is None and self.mesh.albedo is not None) or
+                        (self.mode == 'pbr' and self.mesh.metallicRoughness is not None))
+            if needs_uv and self.mesh.vt is not None and self.mesh.ft is not None:
+                texc, _ = dr.interpolate(self.mesh.vt.unsqueeze(0).contiguous(), rast, self.mesh.ft)
             if self.mesh.vc is not None:
                 albedo, _ = dr.interpolate(self.mesh.vc.unsqueeze(0).contiguous(), rast, self.mesh.f)
-            # use texture image
-            else: # assert mesh.albedo is not None
-                texc, _ = dr.interpolate(self.mesh.vt.unsqueeze(0).contiguous(), rast, self.mesh.ft)
-                albedo = dr.texture(self.mesh.albedo.unsqueeze(0), texc, filter_mode='linear') # [1, H, W, 3]
+            elif texc is not None and self.mesh.albedo is not None:
+                albedo = dr.texture(self.mesh.albedo.unsqueeze(0), texc, filter_mode='linear')
+            else:  # untextured geometry uses a white base color for PBR
+                albedo = torch.ones_like(rast[..., :3])
 
             albedo = torch.where(rast[..., 3:] > 0, albedo, torch.tensor(0.0).to(albedo.device)) # remove background
             # albedo = dr.antialias(albedo, rast, v_clip, self.mesh.f).clamp(0, 1) # [1, H, W, 3]
@@ -187,7 +198,7 @@ class GUI:
                     
                 elif self.mode == 'pbr':
 
-                    if self.mesh.metallicRoughness is not None:
+                    if texc is not None and self.mesh.metallicRoughness is not None:
                         metallicRoughness = dr.texture(self.mesh.metallicRoughness.unsqueeze(0), texc, filter_mode='linear') # [1, H, W, 3]
                         metallic = metallicRoughness[..., 2:3] * self.metallic_factor
                         roughness = metallicRoughness[..., 1:2] * self.roughness_factor
@@ -196,7 +207,7 @@ class GUI:
                         roughness = torch.ones_like(albedo[..., :1]) * self.roughness_factor
 
                     xyzs, _ = dr.interpolate(self.mesh.v.unsqueeze(0), rast, self.mesh.f) # [1, H, W, 3]
-                    viewdir = safe_normalize(xyzs - pose[:3, 3])
+                    viewdir = safe_normalize(pose[:3, 3] - xyzs)
 
                     n_dot_v = (normal * viewdir).sum(-1, keepdim=True) # [1, H, W, 1]
                     reflective = n_dot_v * normal * 2 - viewdir
@@ -206,10 +217,10 @@ class GUI:
                     fg_uv = torch.cat([n_dot_v, roughness], -1).clamp(0, 1) # [H, W, 2]
                     fg = dr.texture(
                         self.FG_LUT,
-                        fg_uv.reshape(1, -1, 1, 2).contiguous(),
+                        fg_uv.contiguous(),
                         filter_mode="linear",
                         boundary_mode="clamp",
-                    ).reshape(1, H, W, 2)
+                    )
                     F0 = (1 - metallic) * 0.04 + metallic * albedo
                     specular_albedo = F0 * fg[..., 0:1] + fg[..., 1:2]
 
@@ -230,8 +241,7 @@ class GUI:
             buffer[near_edge] = self.wire_color
         
         # ssaa rescale
-        if H != self.H or W != self.W:
-            buffer = cv2.resize(buffer, (self.H, self.W), interpolation=cv2.INTER_AREA)
+        buffer = _resolve_size(buffer, self.W, self.H)
 
         ender.record()
         torch.cuda.synchronize()
@@ -508,9 +518,9 @@ def main(argv: Optional[Sequence[str]] = None, prog: str = "kire"):
                 gui.cam.from_angle(ele, azi)
                 gui.need_update = True
                 gui.step()
-                if not opt.wogui:
+                if not gui.wogui:
                     dpg.render_dearpygui_frame()
-                image = (gui.render_buffer * 255).astype(np.uint8)
+                image = (np.clip(gui.render_buffer, 0, 1) * 255).astype(np.uint8)
                 image = cv2.cvtColor(image, cv2.COLOR_RGB2BGR)
                 cv2.imwrite(os.path.join(opt.save, f'{ele}_{azi}.png'), image)
     elif opt.save_video is not None:
@@ -525,9 +535,9 @@ def main(argv: Optional[Sequence[str]] = None, prog: str = "kire"):
                 # gui.light_dir = np.array([ele, azi]) # light will follow camera to rotate
                 gui.need_update = True
                 gui.step()
-                if not opt.wogui:
+                if not gui.wogui:
                     dpg.render_dearpygui_frame()
-                image = (gui.render_buffer * 255).astype(np.uint8)
+                image = (np.clip(gui.render_buffer, 0, 1) * 255).astype(np.uint8)
                 images.append(image)
         images = np.stack(images, axis=0)
         # ~4 seconds, 120 frames at 30 fps

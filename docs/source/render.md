@@ -24,8 +24,8 @@ kire mesh.obj --H 800 --W 800 --ssaa 2 # set resolution and use super-sampling a
 
 kire mesh.obj --front_dir +x # specify mesh front-facing dir, default is +z (OpenGL convention). You can use [+-][xyz] to specify axis, and [123] to specify clockwise rotation (per 90 degree).
 
-kire mesh.glb --pbr # render with PBR (metallic + roughness)
-kire mesh.glb --pbr --envmap env.hdr # specify hdr file
+kire mesh.glb --pbr --mode pbr # enable and select PBR; untextured geometry uses a white base color
+kire mesh.glb --pbr --mode pbr --envmap env.hdr # specify hdr file
 
 ## we can also run without GUI on headless servers
 kire mesh.obj --save_video out.mp4 --wogui # save 360 degree rotating video

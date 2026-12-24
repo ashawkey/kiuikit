@@ -96,10 +96,11 @@ class Mesh:
             Mesh: the loaded Mesh object.
         """
         # obj supports face uv, use our own loader for better compatibility
-        if path.endswith(".obj"):
+        suffix = os.path.splitext(path)[1].lower()
+        if suffix == '.obj':
             mesh = cls.load_obj(path, **kwargs)
         # fbx only supports geometry
-        elif path.endswith(".fbx"):
+        elif suffix == '.fbx':
             mesh = cls.load_fbx(path, **kwargs)
         # trimesh only supports vertex uv, but can load more formats
         else:
@@ -289,26 +290,18 @@ class Mesh:
             else None
         )
 
-        # if not loading texture
-        if wotex:
-            return mesh
-
-        # see if there is vertex color
-        use_vertex_color = False
+        # The OBJ vertex-color extension stores RGB after XYZ on each v line.
         if mesh.v.shape[1] == 6:
-            use_vertex_color = True
-            mesh.vc = mesh.v[:, 3:]
+            if not wotex:
+                mesh.vc = mesh.v[:, 3:]
             mesh.v = mesh.v[:, :3]
-            print(f"[INFO] load obj mesh: use vertex color: {mesh.vc.shape}")
 
-        # try to load texture image
-        if not use_vertex_color:
+        if not wotex:
             # try to retrieve mtl file
             mtl_path_candidates = []
             if mtl_path is not None:
-                mtl_path_candidates.append(mtl_path)
                 mtl_path_candidates.append(os.path.join(os.path.dirname(path), mtl_path))
-            mtl_path_candidates.append(path.replace(".obj", ".mtl"))
+            mtl_path_candidates.append(os.path.splitext(path)[0] + '.mtl')
 
             mtl_path = None
             for candidate in mtl_path_candidates:
@@ -332,12 +325,12 @@ class Mesh:
                     
                     if "map_Kd" in prefix:
                         # assume relative path!
-                        albedo_path = os.path.join(os.path.dirname(path), split_line[1])
+                        albedo_path = os.path.join(os.path.dirname(mtl_path), split_line[1])
                         print(f"[INFO] load obj mesh: use texture from: {albedo_path}")
                     elif "map_Pm" in prefix:
-                        metallic_path = os.path.join(os.path.dirname(path), split_line[1])
+                        metallic_path = os.path.join(os.path.dirname(mtl_path), split_line[1])
                     elif "map_Pr" in prefix:
-                        roughness_path = os.path.join(os.path.dirname(path), split_line[1])
+                        roughness_path = os.path.join(os.path.dirname(mtl_path), split_line[1])
                     
             # still not found albedo_path, or the path doesn't exist
             if albedo_path is None or not os.path.exists(albedo_path):
@@ -391,34 +384,42 @@ class Mesh:
 
         # use trimesh to load ply/glb
         _data = trimesh.load(path, process=process)
-        # always convert scene to mesh, and apply all transforms...
+        transform = None
         if isinstance(_data, trimesh.Scene):
             print(f"[INFO] load trimesh: concatenating {len(_data.geometry)} meshes.")
-            # trimesh has built-in function for this
-            _mesh = _data.to_mesh()
-            # # loop the scene graph and apply transform to each mesh
-            # _concat = []
-            # scene_graph = _data.graph.to_flattened() # dict {name: {transform: 4x4 mat, geometry: str}}
-            # for k, v in scene_graph.items():
-            #     name = v['geometry']
-            #     if name in _data.geometry and isinstance(_data.geometry[name], trimesh.Trimesh):
-            #         transform = v['transform']
-            #         _concat.append(_data.geometry[name].apply_transform(transform))
-            # _mesh = trimesh.util.concatenate(_concat)
+            nodes = list(_data.graph.nodes_geometry)
+            if len(nodes) == 1:
+                transform, geometry = _data.graph[nodes[0]]
+                _mesh = _data.geometry[geometry]
+            elif hasattr(_data, 'to_mesh'):
+                _mesh = _data.to_mesh()
+            else:  # trimesh 3.x: dump also bakes each instance's transform.
+                _mesh = _data.dump(concatenate=True)
         else:
             _mesh = _data
         
+        # Keep the original visual: in trimesh 3.x even a single mesh copy can
+        # drop vertex_attributes['color'] when a texture is also present.
+        visual = _mesh.visual
+        if transform is not None and not np.array_equal(transform, np.eye(4)):
+            _mesh = _mesh.copy()
+            _mesh.apply_transform(transform)
+
         if not wotex:
-            if _mesh.visual.kind == 'vertex':
-                vertex_colors = _mesh.visual.vertex_colors
+            if visual.kind == 'vertex':
+                vertex_colors = visual.vertex_colors
                 vertex_colors = np.array(vertex_colors[..., :3]).astype(np.float32) / 255
                 mesh.vc = torch.tensor(vertex_colors, dtype=torch.float32, device=device)
                 print(f"[INFO] load trimesh: use vertex color: {mesh.vc.shape}")
-            elif _mesh.visual.kind == 'texture':
+            elif visual.kind == 'texture':
+                colors = visual.vertex_attributes.get('color')
+                if colors is not None:
+                    rgb = trimesh.visual.color.to_float(np.asarray(colors)[..., :3])
+                    mesh.vc = torch.tensor(rgb, dtype=torch.float32, device=device)
                 try:
-                    _material = _mesh.visual.material
+                    _material = visual.material
                     if isinstance(_material, trimesh.visual.material.PBRMaterial):
-                        texture = np.array(_material.baseColorTexture).astype(np.float32) / 255
+                        texture = _material.baseColorTexture
                         # load metallicRoughness if present
                         if _material.metallicRoughnessTexture is not None:
                             metallicRoughness = np.array(_material.metallicRoughnessTexture).astype(np.float32) / 255
@@ -427,13 +428,15 @@ class Mesh:
                                 metallicRoughness = metallicRoughness[..., [2, 1, 0]]
                             mesh.metallicRoughness = torch.tensor(metallicRoughness, dtype=torch.float32, device=device).contiguous()
                     elif isinstance(_material, trimesh.visual.material.SimpleMaterial):
-                        texture = np.array(_material.to_pbr().baseColorTexture).astype(np.float32) / 255
+                        texture = _material.to_pbr().baseColorTexture
                     else:
                         raise NotImplementedError(f"material type {type(_material)} not supported!")
-                    if len(texture.shape) == 2:
-                        texture = texture[..., None].repeat(3, axis=-1)
-                    mesh.albedo = torch.tensor(texture[..., :3], dtype=torch.float32, device=device).contiguous()
-                    print(f"[INFO] load trimesh: load texture: {texture.shape}")
+                    if texture is not None:
+                        texture = np.asarray(texture, dtype=np.float32) / 255
+                        if texture.ndim == 2:
+                            texture = texture[..., None].repeat(3, axis=-1)
+                        mesh.albedo = torch.tensor(texture[..., :3], dtype=torch.float32, device=device).contiguous()
+                        print(f"[INFO] load trimesh: load texture: {texture.shape}")
                 # there really can be lots of mysterious errors...
                 except Exception:
                     mesh.albedo = None
@@ -445,7 +448,7 @@ class Mesh:
         vertices = _mesh.vertices
 
         try:
-            texcoords = _mesh.visual.uv
+            texcoords = visual.uv.copy()
             texcoords[:, 1] = 1 - texcoords[:, 1]
         except Exception:
             texcoords = None
@@ -620,7 +623,7 @@ class Mesh:
 
     
     def align_v_to_vt(self, vmapping=None):
-        """ remap v/f and vn/fn to vt/ft.
+        """Remap positions, vertex colors and per-position normals to vt/ft.
 
         Args:
             vmapping (np.ndarray, optional): the mapping relationship from f to ft. Defaults to None.
@@ -632,6 +635,8 @@ class Mesh:
             vmapping[ft] = f # scatter, randomly choose one if index is not unique
 
         self.v = self.v[vmapping]
+        if self.vc is not None:
+            self.vc = self.vc[vmapping]
         self.f = self.ft
         
         if self.vn is not None:
@@ -660,11 +665,12 @@ class Mesh:
         Args:
             path (str): path to write, supports ply, obj and glb.
         """
-        if path.endswith(".ply"):
+        suffix = os.path.splitext(path)[1].lower()
+        if suffix == '.ply':
             self.write_ply(path)
-        elif path.endswith(".obj"):
+        elif suffix == '.obj':
             self.write_obj(path)
-        elif path.endswith(".glb") or path.endswith(".gltf"):
+        elif suffix in ('.glb', '.gltf'):
             self.write_glb(path)
         else:
             raise NotImplementedError(f"format {path} not supported!")
@@ -686,193 +692,116 @@ class Mesh:
         _mesh.export(path)
 
 
+    def _gltf_geometry(self):
+        """Build a single glTF index stream without changing the source mesh."""
+        faces = self.f.detach().cpu().numpy()
+        if self.v is None or faces.ndim != 2 or faces.shape[1] != 3 or not faces.size:
+            raise ValueError("glTF export requires a nonempty triangle mesh")
+
+        attributes = {}
+        face_indices = {}
+        for name, values, indices in (
+            ("POSITION", self.v, self.f), ("TEXCOORD_0", self.vt, self.ft),
+            ("NORMAL", self.vn, self.fn),
+        ):
+            if values is None:
+                continue
+            if indices is None and len(values) != len(self.v):
+                raise ValueError(f"{name} needs face indices when not per-vertex")
+            idx = faces if indices is None or indices is self.f else indices.detach().cpu().numpy()
+            if (idx.shape != faces.shape or not np.issubdtype(idx.dtype, np.integer)
+                    or idx.min() < 0 or idx.max() >= len(values)):
+                raise ValueError(f"invalid glTF face indices for {name}")
+            attributes[name] = values.detach().cpu().numpy()
+            face_indices[name] = idx
+
+        if self.vc is not None and len(self.vc) != len(self.v):
+            raise ValueError("vertex colors must have one entry per position")
+        colors = self.vc.detach().cpu().numpy() if self.vc is not None else None
+
+        # Keep the original vertex order on already-aligned meshes. Otherwise two
+        # corners can share an output vertex only if *all* their indices agree.
+        if any(len(attributes[k]) != len(self.v) or not np.array_equal(idx, faces)
+               for k, idx in face_indices.items()):
+            keys = np.column_stack([idx.ravel() for idx in face_indices.values()])
+            corners, inverse = np.unique(keys, axis=0, return_inverse=True)
+            faces = inverse.reshape(faces.shape)
+            for column, name in enumerate(face_indices):
+                attributes[name] = attributes[name][corners[:, column]]
+            if colors is not None:
+                colors = colors[corners[:, 0]]  # vertex colors follow positions
+        if colors is not None:
+            attributes["COLOR_0"] = colors
+        return faces, attributes
+
     def write_glb(self, path):
-        """write the mesh in glb/gltf format.
-          This will create a scene with a single mesh.
+        """Write one glTF/GLB primitive, preserving face-corner attributes."""
+        import pygltflib as gl
 
-        Args:
-            path (str): path to write.
-        """
+        faces, attributes = self._gltf_geometry()
+        has_image = self.albedo is not None or self.metallicRoughness is not None
+        if has_image and self.vt is None:
+            raise ValueError("exporting a glTF texture requires UV coordinates")
 
-        # assert self.v.shape[0] == self.vn.shape[0] and self.v.shape[0] == self.vt.shape[0]
-        if self.vt is not None and self.v.shape[0] != self.vt.shape[0]:
-            self.align_v_to_vt()
-
-        import pygltflib
-
-        f_np = self.f.detach().cpu().numpy().astype(np.uint32)
-        f_np_blob = f_np.flatten().tobytes()
-
-        v_np = self.v.detach().cpu().numpy().astype(np.float32)
-        v_np_blob = v_np.tobytes()
-
-        blob = f_np_blob + v_np_blob
-        byteOffset = len(blob)
-
-        # base mesh
-        gltf = pygltflib.GLTF2(
-            scene=0,
-            scenes=[pygltflib.Scene(nodes=[0])],
-            nodes=[pygltflib.Node(mesh=0)],
-            meshes=[pygltflib.Mesh(primitives=[pygltflib.Primitive(
-                # indices to accessors (0 is triangles)
-                attributes=pygltflib.Attributes(
-                    POSITION=1,
-                ),
-                indices=0,
-            )])],
-            buffers=[
-                pygltflib.Buffer(byteLength=len(f_np_blob) + len(v_np_blob))
-            ],
-            # buffer view (based on dtype)
-            bufferViews=[
-                # triangles; as flatten (element) array
-                pygltflib.BufferView(
-                    buffer=0,
-                    byteLength=len(f_np_blob),
-                    target=pygltflib.ELEMENT_ARRAY_BUFFER, # GL_ELEMENT_ARRAY_BUFFER (34963)
-                ),
-                # positions; as vec3 array
-                pygltflib.BufferView(
-                    buffer=0,
-                    byteOffset=len(f_np_blob),
-                    byteLength=len(v_np_blob),
-                    byteStride=12, # vec3
-                    target=pygltflib.ARRAY_BUFFER, # GL_ARRAY_BUFFER (34962)
-                ),
-            ],
-            accessors=[
-                # 0 = triangles
-                pygltflib.Accessor(
-                    bufferView=0,
-                    componentType=pygltflib.UNSIGNED_INT, # GL_UNSIGNED_INT (5125)
-                    count=f_np.size,
-                    type=pygltflib.SCALAR,
-                    max=[int(f_np.max())],
-                    min=[int(f_np.min())],
-                ),
-                # 1 = positions
-                pygltflib.Accessor(
-                    bufferView=1,
-                    componentType=pygltflib.FLOAT, # GL_FLOAT (5126)
-                    count=len(v_np),
-                    type=pygltflib.VEC3,
-                    max=v_np.max(axis=0).tolist(),
-                    min=v_np.min(axis=0).tolist(),
-                ),
-            ],
+        primitive = gl.Primitive(attributes=gl.Attributes())
+        gltf = gl.GLTF2(
+            scene=0, scenes=[gl.Scene(nodes=[0])], nodes=[gl.Node(mesh=0)],
+            meshes=[gl.Mesh(primitives=[primitive])],
         )
+        blob = bytearray()
 
-        # append texture info
-        if self.vt is not None:
-
-            vt_np = self.vt.detach().cpu().numpy().astype(np.float32)
-            vt_np_blob = vt_np.tobytes()
-
-            albedo = self.albedo.detach().cpu().numpy()
-            albedo = (albedo * 255).astype(np.uint8)
-            albedo = cv2.cvtColor(albedo, cv2.COLOR_RGB2BGR)
-            albedo_blob = cv2.imencode('.png', albedo)[1].tobytes()
-
-            # update primitive
-            gltf.meshes[0].primitives[0].attributes.TEXCOORD_0 = 2
-            gltf.meshes[0].primitives[0].material = 0
-
-            # update materials
-            gltf.materials.append(pygltflib.Material(
-                pbrMetallicRoughness=pygltflib.PbrMetallicRoughness(
-                    baseColorTexture=pygltflib.TextureInfo(index=0, texCoord=0),
-                    metallicFactor=0.0,
-                    roughnessFactor=1.0,
-                ),
-                alphaMode=pygltflib.OPAQUE,
-                alphaCutoff=None,
-                doubleSided=True,
+        def add_view(data, target=None):
+            blob.extend(b"\0" * (-len(blob) % 4))
+            gltf.bufferViews.append(gl.BufferView(
+                buffer=0, byteOffset=len(blob), byteLength=len(data), target=target,
             ))
+            blob.extend(data)
+            return len(gltf.bufferViews) - 1
 
-            gltf.textures.append(pygltflib.Texture(sampler=0, source=0))
-            gltf.samplers.append(pygltflib.Sampler(magFilter=pygltflib.LINEAR, minFilter=pygltflib.LINEAR_MIPMAP_LINEAR, wrapS=pygltflib.REPEAT, wrapT=pygltflib.REPEAT))
-            gltf.images.append(pygltflib.Image(bufferView=3, mimeType="image/png"))
+        def add_accessor(array, kind, component, target):
+            gltf.accessors.append(gl.Accessor(
+                bufferView=add_view(array.tobytes(), target), componentType=component,
+                count=len(array), type=kind, min=array.min(axis=0).tolist(),
+                max=array.max(axis=0).tolist(),
+            ))
+            return len(gltf.accessors) - 1
 
-            # update buffers
-            gltf.bufferViews.append(
-                # index = 2, texcoords; as vec2 array
-                pygltflib.BufferView(
-                    buffer=0,
-                    byteOffset=byteOffset,
-                    byteLength=len(vt_np_blob),
-                    byteStride=8, # vec2
-                    target=pygltflib.ARRAY_BUFFER,
-                )
-            )
+        primitive.indices = add_accessor(faces.astype("<u4").reshape(-1, 1), gl.SCALAR,
+                                         gl.UNSIGNED_INT, gl.ELEMENT_ARRAY_BUFFER)
+        for name, values in attributes.items():
+            width, kind = (2, gl.VEC2) if name == "TEXCOORD_0" else (3, gl.VEC3)
+            if values.ndim != 2 or values.shape[1] != width:
+                raise ValueError(f"glTF {name} must have shape [N, {width}]")
+            accessor = add_accessor(values.astype('<f4', copy=False), kind, gl.FLOAT, gl.ARRAY_BUFFER)
+            setattr(primitive.attributes, name, accessor)
 
-            gltf.accessors.append(
-                # 2 = texcoords
-                pygltflib.Accessor(
-                    bufferView=2,
-                    componentType=pygltflib.FLOAT,
-                    count=len(vt_np),
-                    type=pygltflib.VEC2,
-                    max=vt_np.max(axis=0).tolist(),
-                    min=vt_np.min(axis=0).tolist(),
-                )
-            )
+        def add_texture(image):
+            rgb = (image.detach().cpu().numpy().clip(0, 1) * 255).astype(np.uint8)
+            ok, png = cv2.imencode(".png", cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR))
+            if not ok:
+                raise ValueError("could not encode glTF texture")
+            gltf.images.append(gl.Image(bufferView=add_view(png.tobytes()), mimeType="image/png"))
+            gltf.textures.append(gl.Texture(sampler=0, source=len(gltf.images) - 1))
+            return gl.TextureInfo(index=len(gltf.textures) - 1, texCoord=0)
 
-            blob += vt_np_blob 
-            byteOffset += len(vt_np_blob)
-
-            gltf.bufferViews.append(
-                # index = 3, albedo texture; as none target
-                pygltflib.BufferView(
-                    buffer=0,
-                    byteOffset=byteOffset,
-                    byteLength=len(albedo_blob),
-                )
-            )
-
-            blob += albedo_blob
-            byteOffset += len(albedo_blob)
-
-            gltf.buffers[0].byteLength = byteOffset
-
-            # append metllic roughness
+        if has_image:
+            gltf.samplers.append(gl.Sampler(magFilter=gl.LINEAR, minFilter=gl.LINEAR_MIPMAP_LINEAR,
+                                            wrapS=gl.REPEAT, wrapT=gl.REPEAT))
+        # A neutral material also lets readers such as trimesh 3.x retain UVs
+        # and float vertex colors when no texture images are attached.
+        if self.vt is not None or self.vc is not None:
+            pbr = gl.PbrMetallicRoughness(metallicFactor=0.0, roughnessFactor=1.0)
+            if self.albedo is not None:
+                pbr.baseColorTexture = add_texture(self.albedo)
             if self.metallicRoughness is not None:
-                metallicRoughness = self.metallicRoughness.detach().cpu().numpy()
-                metallicRoughness = (metallicRoughness * 255).astype(np.uint8)
-                metallicRoughness = cv2.cvtColor(metallicRoughness, cv2.COLOR_RGB2BGR)
-                metallicRoughness_blob = cv2.imencode('.png', metallicRoughness)[1].tobytes()
+                pbr.metallicFactor = 1.0
+                pbr.metallicRoughnessTexture = add_texture(self.metallicRoughness)
+            gltf.materials.append(gl.Material(pbrMetallicRoughness=pbr, doubleSided=True))
+            primitive.material = 0
 
-                # update texture definition
-                gltf.materials[0].pbrMetallicRoughness.metallicFactor = 1.0
-                gltf.materials[0].pbrMetallicRoughness.roughnessFactor = 1.0
-                gltf.materials[0].pbrMetallicRoughness.metallicRoughnessTexture = pygltflib.TextureInfo(index=1, texCoord=0)
-
-                gltf.textures.append(pygltflib.Texture(sampler=1, source=1))
-                gltf.samplers.append(pygltflib.Sampler(magFilter=pygltflib.LINEAR, minFilter=pygltflib.LINEAR_MIPMAP_LINEAR, wrapS=pygltflib.REPEAT, wrapT=pygltflib.REPEAT))
-                gltf.images.append(pygltflib.Image(bufferView=4, mimeType="image/png"))
-
-                # update buffers
-                gltf.bufferViews.append(
-                    # index = 4, metallicRoughness texture; as none target
-                    pygltflib.BufferView(
-                        buffer=0,
-                        byteOffset=byteOffset,
-                        byteLength=len(metallicRoughness_blob),
-                    )
-                )
-
-                blob += metallicRoughness_blob
-                byteOffset += len(metallicRoughness_blob)
-
-                gltf.buffers[0].byteLength = byteOffset
-
-            
-        # set actual data
-        gltf.set_binary_blob(blob)
-
-        # glb = b"".join(gltf.save_to_bytes())
+        gltf.buffers.append(gl.Buffer(byteLength=len(blob)))
+        gltf.set_binary_blob(bytes(blob))
         gltf.save(path)
-
 
     def write_obj(self, path):
         """write the mesh in obj format. Will also write the texture and mtl files.
@@ -881,10 +810,13 @@ class Mesh:
             path (str): path to write.
         """
 
-        mtl_path = path.replace(".obj", ".mtl")
-        albedo_path = path.replace(".obj", "_albedo.png")
-        metallic_path = path.replace(".obj", "_metallic.png")
-        roughness_path = path.replace(".obj", "_roughness.png")
+        stem, suffix = os.path.splitext(path)
+        if suffix.lower() != '.obj':
+            raise ValueError('write_obj expects a path ending in .obj')
+        mtl_path = stem + '.mtl'
+        albedo_path = stem + '_albedo.png'
+        metallic_path = stem + '_metallic.png'
+        roughness_path = stem + '_roughness.png'
 
         v_np = self.v.detach().cpu().numpy()
         vt_np = self.vt.detach().cpu().numpy() if self.vt is not None else None
@@ -893,11 +825,14 @@ class Mesh:
         ft_np = self.ft.detach().cpu().numpy() if self.ft is not None else None
         fn_np = self.fn.detach().cpu().numpy() if self.fn is not None else None
 
+        if self.vc is not None:
+            v_np = np.concatenate([v_np, self.vc.detach().cpu().numpy()], axis=1)
+
         with open(path, "w") as fp:
             fp.write(f"mtllib {os.path.basename(mtl_path)} \n")
 
-            for v in v_np:
-                fp.write(f"v {v[0]} {v[1]} {v[2]} \n")
+            for vertex in v_np:
+                fp.write('v ' + ' '.join(map(str, vertex)) + '\n')
 
             if vt_np is not None:
                 for v in vt_np:

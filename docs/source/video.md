@@ -13,6 +13,36 @@ kiui video --help
 kivi --help
 ```
 
+Video inspection and transcoding require system `ffprobe` and `ffmpeg` on `PATH`.
+The Python frame-array APIs (`read_video` and `write_video`) use OpenCV and NumPy instead.
+
+`info` probes the first video stream (`v:0`). `resize`, `preview`, and `split` use that
+same stream, even if another track is marked default or has higher resolution. They
+include only the first audio stream (`a:0`) if present; `preview --audio-kbps 0` omits it.
+
+### Output files and overwriting
+
+`resize`, `preview`, and `split` refuse existing outputs by default, including automatically
+named previews and clips. To replace an older result, pass `--overwrite` (Python:
+`overwrite=True`; also available on `write_video`). An input can **never** be its own output,
+including through another path, symlink, or hard link. Overwriting replaces the destination
+directory entry; it does not modify other links to the old file. A local input URI such as
+`file:///tmp/my%20clip.mp4` gets the same identity check as the decoded filesystem path.
+Other FFmpeg-readable input URLs are passed through without assuming a local file identity;
+use a local output path when transcoding a URL.
+
+```bash
+kivi resize input.mp4 preview.mp4 --width 640 --overwrite
+```
+
+The tools encode in a temporary directory inside the destination directory. A transcode must
+finish without reported decoding errors and contain video packets before it can replace an
+old file. `split` checks every target before encoding, then stages and validates **all** clips
+before publishing the first. Allow enough free space for the whole batch. Each publication is
+atomic; the batch is not one filesystem transaction. An interruption during publication can
+therefore leave a mixture of old and new clips. Without overwrite, publication requires a
+filesystem that supports hard links; an existing file is never removed to make room.
+
 ### Inspect video (or image) information
 
 ```bash
@@ -74,7 +104,10 @@ kivi resize input.mp4 output.mp4 \
     --fps 30
 ```
 
-The `--fps` flag resamples frames: for downsampling it drops frames; for upsampling it uses motion-compensated interpolation (`minterpolate`) for smoother motion.
+`--fps` drops frames for downsampling. For upsampling it uses motion-compensated interpolation
+with a padded tail trimmed to the video stream's duration. One- and two-frame clips, small
+frames, and containers without a known video stream duration use frame duplication instead;
+no interpolation lookahead is needed and the last frame is retained.
 
 ### Create a share-friendly preview
 
@@ -129,7 +162,12 @@ kivi split input.mp4 out_dir \
     --timestamps 60 --drop_last
 ```
 
-With `--drop_last`, timestamps are interpreted as **segment lengths** (not absolute boundaries): the first segment is `[0, 60]`, and any remaining tail is dropped.
+Cut times are bounded by the first video stream's duration, so a longer audio track does
+not produce an audio-only tail clip. If the video stream has no duration metadata, `split`
+uses the container duration instead.
+
+With `--uniform`, `--drop_last` drops **only** a shorter tail: a 20-second video split
+at 10-second intervals keeps both full clips. With `--drop_last`, timestamps are interpreted as **segment lengths** (not absolute boundaries): the first segment is `[0, 60]`, and any remaining tail is dropped.
 
 Output clips are named as:
 

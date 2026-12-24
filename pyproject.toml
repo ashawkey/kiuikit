@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "kiui"
-version = "0.4.0"
+version = "0.4.1"
 description = "A personal toolkit for system, video, Slurm, and 3D vision utilities"
 readme = { file = "README.md", content-type = "text/markdown" }
 license = { file = "LICENSE" }
@@ -60,3 +60,6 @@ include-package-data = true
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["kiui*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

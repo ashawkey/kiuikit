@@ -37,7 +37,7 @@ All CLI tools are available under the unified `kiui <command>` entry point, as w
 | `kiui dot` | `kidot` | One-command Linux dotfiles (bash, vim, tmux) and `~/bin` CLI tools setup |
 | `kiui render` | `kire` | GUI 3D mesh viewer & offline renderer with PBR, auto-rotate, save video |
 
-Run `kiui --help` to list all commands, or `kiui <command> --help` (e.g. `kiui video --help` / `kivi --help`).
+Run `kiui --help` to list all commands, or `kiui <command> --help` (e.g. `kiui video --help` / `kivi --help`). Video transcodes require system `ffmpeg` and `ffprobe`; they refuse to overwrite existing outputs unless you pass `--overwrite`.
 
 ### Python Library
 

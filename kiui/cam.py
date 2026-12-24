@@ -137,9 +137,10 @@ def perspective_to_intr(proj, width, height):
     """
     proj = np.asarray(proj, dtype=np.float32)
     fx = proj[0, 0] * (width / 2.0)
-    fy = proj[1, 1] * (height / 2.0)
+    # OpenGL projections may use either upward NDC Y or a flipped image Y.
+    fy = abs(proj[1, 1]) * (height / 2.0)
     cx = (1.0 - proj[0, 2]) * (width / 2.0)
-    cy = (1.0 + proj[1, 2]) * (height / 2.0)
+    cy = (1.0 + np.sign(proj[1, 1]) * proj[1, 2]) * (height / 2.0)
     return np.array([fx, fy, cx, cy], dtype=np.float32)
 
 
@@ -177,7 +178,7 @@ def get_rays(pose, h, w, fovy, opengl=True, normalize_dir=True):
         np.ones_like(x) * (-1.0 if opengl else 1.0),
     ], axis=-1) # [hw, 3]
 
-    rays_d = camera_dirs @ pose[:3, :3].transpose(0, 1)  # [hw, 3]
+    rays_d = camera_dirs @ pose[:3, :3].T  # row vectors, camera to world
     rays_o = np.expand_dims(pose[:3, 3], 0).repeat(rays_d.shape[0], 0)  # [hw, 3]
 
     if normalize_dir:
@@ -268,20 +269,19 @@ def look_at(campos, target, opengl=True):
         np.ndarray: the camera pose rotation matrix, float [3, 3], normalized.
     """
    
-    if not opengl:
-        # forward is camera --> target
-        forward_vector = safe_normalize(target - campos)
-        up_vector = np.array([0, 1, 0], dtype=np.float32)
-        right_vector = safe_normalize(np.cross(forward_vector, up_vector))
-        up_vector = safe_normalize(np.cross(right_vector, forward_vector))
-    else:
-        # forward is target --> camera
-        forward_vector = safe_normalize(campos - target)
-        up_vector = np.array([0, 1, 0], dtype=np.float32)
-        right_vector = safe_normalize(np.cross(up_vector, forward_vector))
-        up_vector = safe_normalize(np.cross(forward_vector, right_vector))
-    R = np.stack([right_vector, up_vector, forward_vector], axis=1)
-    return R
+    direction = np.asarray(campos) - np.asarray(target)
+    distance = np.linalg.norm(direction)
+    if distance == 0:
+        raise ValueError("look_at requires different camera and target positions")
+    back = direction / distance
+    world_up = np.array([0, 1, 0], dtype=np.float32)
+    right = np.cross(world_up, back)
+    if np.linalg.norm(right) < 1e-7:  # choose a stable basis at the poles
+        right = np.cross(np.array([0, 0, 1], dtype=np.float32), back)
+    right = safe_normalize(right)
+    up = np.cross(back, right)
+    # OpenGL: right, up, back. OpenCV: right, down, forward.
+    return np.stack([right, up, back] if opengl else [right, -up, -back], axis=1)
 
 
 def orbit_camera(elevation, azimuth, radius=1, is_degree=True, target=None, opengl=True):
@@ -471,7 +471,7 @@ class OrbitCamera:
             np.ndarray: intrinsics (fx, fy, cx, cy), float [4]
         """
         focal = self.H / (2 * np.tan(self.fovy / 2))
-        return np.array([focal, focal, self.W // 2, self.H // 2], dtype=np.float32)
+        return np.array([focal, focal, self.W / 2, self.H / 2], dtype=np.float32)
 
     
     @property

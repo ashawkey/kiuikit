@@ -5,6 +5,11 @@ import subprocess
 import json
 import math
 import sys
+import tempfile
+from contextlib import contextmanager
+from pathlib import Path
+from urllib.parse import urlsplit
+from urllib.request import url2pathname
 from typing import TYPE_CHECKING, Any, Dict, List, Literal, Optional, Sequence, Tuple, Union
 
 from rich.console import Console
@@ -70,12 +75,57 @@ def read_video(
         raise ValueError(f"Unknown read_video mode {mode}")
 
 
+def _check_video_outputs(paths: Sequence[Path], overwrite: bool, source: Optional[Path]) -> None:
+    source_stat = source.stat() if source is not None else None
+    existing = set()
+    for path in paths:
+        try:
+            st = path.stat()
+        except FileNotFoundError:
+            if not path.is_symlink():
+                continue
+        else:
+            if source_stat is not None and os.path.samestat(source_stat, st):
+                raise ValueError(f"input and output are the same file: {path}")
+            identity = (st.st_dev, st.st_ino)
+            if identity in existing:
+                raise ValueError(f"output paths refer to the same file: {path}")
+            existing.add(identity)
+        if not overwrite:
+            raise FileExistsError(f"output exists: {path} (use overwrite=True or --overwrite)")
+        if not path.is_file():
+            raise ValueError(f"not a regular output file: {path}")
+
+
+@contextmanager
+def _staged_video_outputs(paths: Sequence[Path], overwrite: bool, source: Optional[Path] = None):
+    """Stage single-file videos on the destination filesystem (one parent per batch)."""
+    _check_video_outputs(paths, overwrite, source)
+    parent = paths[0].parent
+    parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix=".kiui-", dir=parent) as directory:
+        staging = Path(directory).absolute()
+        staged = [staging / f"{i}{p.suffix}" for i, p in enumerate(paths)]
+        yield staged  # the caller must finish encoding and validating every file
+        if set(staging.iterdir()) != set(staged):
+            raise ValueError("expected one self-contained video file per output")
+        _check_video_outputs(paths, overwrite, source)
+        for tmp, path in zip(staged, paths):
+            if overwrite:
+                os.replace(tmp, path)
+            else:
+                # Atomic create-if-absent: even a file created since preflight is safe.
+                os.link(tmp, path)
+
+
 def write_video(
     path: str,
     video: Union[Tensor, ndarray],
     fps: float,
     order: Literal["RGB", "BGR"] = "RGB",
     codec: str = "mp4v",
+    *,
+    overwrite: bool = False,
 ) -> None:
     """Write a video from frames.
 
@@ -86,6 +136,7 @@ def write_video(
         fps: Frames per second.
         order: Channel order of the input frames, ``"RGB"`` or ``"BGR"``.
         codec: FourCC codec string for OpenCV, e.g. ``"mp4v"``, ``"XVID"``.
+        overwrite: Replace an existing file only after a successful write.
     """
 
     import cv2
@@ -108,19 +159,40 @@ def write_video(
     if C not in (3, 4):
         raise ValueError(f"write_video expects 3 or 4 channels, got {C}")
 
+    if not T:
+        raise ValueError("write_video needs at least one frame")
     fourcc = cv2.VideoWriter_fourcc(*codec)
-    os.makedirs(os.path.dirname(path), exist_ok=True) if os.path.dirname(path) != "" else None
-    writer = cv2.VideoWriter(path, fourcc, fps, (W, H))
+    with _staged_video_outputs([Path(path)], overwrite) as (tmp,):
+        writer = cv2.VideoWriter(str(tmp), fourcc, fps, (W, H))
+        try:
+            if not writer.isOpened():
+                raise ValueError(f"cannot open video writer: {path} (codec {codec})")
+            for frame in video:
+                if C == 4:
+                    frame = frame[..., :3]  # drop alpha
+                if order == "RGB":
+                    frame = cv2.cvtColor(frame, cv2.COLOR_RGB2BGR)
+                writer.write(frame)
+        finally:
+            writer.release()
+        cap = cv2.VideoCapture(str(tmp))
+        try:
+            if not cap.read()[0]:
+                raise ValueError(f"no readable video frame written to {path}")
+        finally:
+            cap.release()
 
-    for i in range(T):
-        frame = video[i]
-        if C == 4:
-            frame = frame[..., :3]  # drop alpha
-        if order == "RGB":
-            frame = cv2.cvtColor(frame, cv2.COLOR_RGB2BGR)
-        writer.write(frame)
 
-    writer.release()
+def _video_input(path: str) -> Tuple[str, Optional[Path]]:
+    """Return the FFmpeg input name and, only for local files, its filesystem path."""
+    name = os.fspath(path)
+    if isinstance(path, str) and ":" in name and not os.path.splitdrive(name)[0]:
+        uri = urlsplit(name)
+        if uri.scheme == "file" and uri.netloc.lower() in ("", "localhost"):
+            name = os.path.abspath(url2pathname(uri.path))
+        elif uri.scheme:
+            return name, None
+    return name, Path(name)
 
 
 def get_video_info(path: str) -> Dict[str, Any]:
@@ -136,7 +208,7 @@ def get_video_info(path: str) -> Dict[str, Any]:
             - path
             - width, height
             - fps
-            - duration (seconds)
+            - duration (container, seconds), video_duration (stream, seconds or 0 if unknown)
             - codec
             - codec_tag (fourcc / sample entry, e.g. ``"hvc1"`` or ``"hev1"``)
             - bitrate (bits per second)
@@ -146,6 +218,7 @@ def get_video_info(path: str) -> Dict[str, Any]:
             - compression_ratio (raw_size / filesize)
     """
 
+    input_name, local_path = _video_input(path)
     cmd = [
         "ffprobe",
         "-v",
@@ -153,15 +226,17 @@ def get_video_info(path: str) -> Dict[str, Any]:
         "-select_streams",
         "v:0",
         "-show_entries",
-        "stream=width,height,codec_name,codec_tag_string,avg_frame_rate,nb_frames:format=duration,bit_rate",
+        "stream=width,height,codec_name,codec_tag_string,avg_frame_rate,nb_frames,duration:format=duration,bit_rate",
         "-of",
         "json",
-        path,
+        input_name,
     ]
 
     result = subprocess.run(cmd, check=True, capture_output=True, text=True)
     data = json.loads(result.stdout)
 
+    if not data.get("streams"):
+        raise ValueError(f"no video stream in {path}")
     stream = data["streams"][0]
     fmt = data["format"]
 
@@ -175,17 +250,18 @@ def get_video_info(path: str) -> Dict[str, Any]:
     fps = float(num) / float(den) if float(den) != 0 else 0.0
 
     duration = float(fmt.get("duration", 0.0))
+    video_duration = float(stream.get("duration", 0.0))
     bitrate = int(fmt.get("bit_rate", 0))
 
     nb_frames_str = stream.get("nb_frames", None)
     if nb_frames_str is not None and nb_frames_str not in ("0", ""):
         num_frames = int(nb_frames_str)
-    elif fps > 0 and duration > 0:
-        num_frames = int(round(fps * duration))
+    elif fps > 0 and (video_duration or duration) > 0:
+        num_frames = int(round(fps * (video_duration or duration)))
     else:
         num_frames = 0
 
-    filesize = os.path.getsize(path) if os.path.exists(path) else 0
+    filesize = local_path.stat().st_size if local_path is not None and local_path.exists() else 0
     raw_size = width * height * 3 * num_frames  # assume 8-bit RGB
     compression_ratio = (raw_size / filesize) if filesize > 0 else 0.0
 
@@ -195,6 +271,7 @@ def get_video_info(path: str) -> Dict[str, Any]:
         "height": height,
         "fps": fps,
         "duration": duration,
+        "video_duration": video_duration,
         "codec": codec,
         "codec_tag": codec_tag,
         "bitrate": bitrate,
@@ -376,6 +453,10 @@ def _run_ffmpeg_quietly(cmd: list) -> None:
     """Run ffmpeg quietly, printing stderr/stdout only if the command fails."""
     result = subprocess.run(cmd, capture_output=True, text=True)
     if result.returncode == 0:
+        # Some demuxers log a read failure but report EOF even with -xerror
+        # (e.g. a truncated Matroska file). Ignore untagged encoder chatter.
+        if any(tag in result.stderr for tag in ("[error]", "[fatal]", "[panic]")):
+            raise ValueError(f"ffmpeg reported an error: {result.stderr.strip()}")
         return
 
     stderr = result.stderr.strip()
@@ -393,6 +474,33 @@ def _run_ffmpeg_quietly(cmd: list) -> None:
     )
     setattr(error, "_kiui_reported", True)
     raise error
+
+
+def _encode_videos(
+    input_path: str, outputs: Sequence[Tuple[Path, list]], overwrite: bool, *, audio: bool = True,
+) -> None:
+    if not outputs:
+        return
+    paths = [path for path, _ in outputs]
+    input_name, local_path = _video_input(input_path)
+    # Encode the same stream whose geometry, frame rate and duration we probed.
+    maps = ["-map", "0:v:0"]
+    if audio:
+        maps += ["-map", "0:a:0?"]
+    with _staged_video_outputs(paths, overwrite, local_path) as staged:
+        for (path, options), tmp in zip(outputs, staged):
+            _run_ffmpeg_quietly([
+                "ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "level+error", "-xerror",
+                "-err_detect", "explode", "-i", input_name, *maps, *options, str(tmp),
+            ])
+            # Require an actual video packet, not duration/nb_frames metadata
+            # (often absent in Matroska, and not proof that a stream has data).
+            packet = subprocess.run([
+                "ffprobe", "-v", "error", "-select_streams", "v:0", "-read_intervals", "%+#1",
+                "-show_entries", "packet=size", "-of", "csv=p=0", str(tmp),
+            ], check=True, capture_output=True, text=True)
+            if not packet.stdout.strip():
+                raise ValueError(f"no video packets encoded for {path}")
 
 
 def _exit_subprocess_error(error: subprocess.CalledProcessError) -> None:
@@ -497,6 +605,8 @@ def resize_video(
     crf: Optional[int] = None,
     preset: str = "medium",
     fps: Optional[float] = None,
+    *,
+    overwrite: bool = False,
 ) -> None:
     """Resize a video and save to a new file using ffmpeg.
 
@@ -517,13 +627,12 @@ def resize_video(
             ``q:v`` internally when CRF is provided.
         preset: ffmpeg preset, e.g. ``"slow"``, ``"medium"``, ``"fast"``.
         fps: If not None, resample video to this FPS.
+        overwrite: Replace an existing output only after successful validation.
 
     If the requested size is incompatible with the selected encoder's default
     chroma subsampling, it is rounded to the closest compatible size and a
     warning is printed.
     """
-
-    os.makedirs(os.path.dirname(output_path), exist_ok=True) if os.path.dirname(output_path) != "" else None
 
     # inspect source
     info = get_video_info(input_path)
@@ -564,30 +673,26 @@ def resize_video(
 
     vf_filters = [f"scale={width}:{height}:flags=lanczos"]
     if fps is not None:
-        if fps <= 0:
+        if not math.isfinite(fps) or fps <= 0:
             raise ValueError("resize_video: fps must be > 0.")
-        # FPS conversion:
-        # - Downsampling (target <= source): drop frames (fps filter).
-        # - Upsampling (target > source): optionally use minterpolate for smoother motion.
-        if src_fps is not None and fps > src_fps:
-            # Motion-compensated interpolation. This keeps duration stable and generally
-            # looks better than frame duplication for upsampling.
-            vf_filters.append(
-                f"minterpolate=fps={fps}:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1"
-            )
+        video_duration = info["video_duration"]
+        if (
+            src_fps is not None and fps > src_fps and info["num_frames"] > 2
+            and video_duration > 0 and min(width, height) >= 32
+        ):
+            # minterpolate needs lookahead at EOF. Supply cloned frames, then
+            # trim to the VIDEO duration (container duration may include longer audio).
+            vf_filters.extend([
+                "tpad=stop_mode=clone:stop=3",
+                f"minterpolate=fps={fps}:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1",
+                f"trim=duration={video_duration:.9f}",
+            ])
         else:
-            # fps filter drops/duplicates frames to reach a CFR target.
+            # No interpolation window or reliable trim boundary: use frame timestamps.
             vf_filters.append(f"fps=fps={fps}:round=near")
     vf_filter = ",".join(vf_filters)
 
     cmd = [
-        "ffmpeg",
-        "-hide_banner",
-        "-loglevel",
-        "error",
-        "-y",
-        "-i",
-        input_path,
         "-vf",
         vf_filter,
         "-c:v",
@@ -617,23 +722,18 @@ def resize_video(
         dst_fps=fps,
     )
 
-    cmd += [
-        "-c:a",
-        "copy",
-        output_path,
-    ]
-
-    _run_ffmpeg_quietly(cmd)
+    cmd += ["-c:a", "copy"]
+    _encode_videos(input_path, [(Path(output_path), cmd)], overwrite)
 
 
 def _has_audio(path: str) -> bool:
-    """Return True if the file has at least one audio stream."""
+    """Return True if the optional first audio stream is present."""
     cmd = [
         "ffprobe",
         "-v",
         "error",
         "-select_streams",
-        "a",
+        "a:0",
         "-show_entries",
         "stream=index",
         "-of",
@@ -715,6 +815,8 @@ def preview_video(
     audio_kbps: int = 128,
     target_bpp: float = 0.06,
     verbose: bool = True,
+    *,
+    overwrite: bool = False,
 ) -> str:
     """Create a share-friendly preview that stays under a file-size target.
 
@@ -743,18 +845,16 @@ def preview_video(
             to drop audio. Ignored if the input has no audio.
         target_bpp: Desired bits-per-pixel-per-frame used to decide downsampling.
         verbose: Print a before/after summary.
+        overwrite: Replace an existing output only after successful validation.
 
     Returns:
         The output path.
     """
 
+    input_name, _ = _video_input(input_path)
     if output_path is None:
-        base, _ = os.path.splitext(input_path)
+        base, _ = os.path.splitext(input_name)
         output_path = f"{base}_preview.mp4"
-
-    out_dir = os.path.dirname(output_path)
-    if out_dir != "":
-        os.makedirs(out_dir, exist_ok=True)
 
     info = get_video_info(input_path)
     src_w, src_h = info["width"], info["height"]
@@ -762,7 +862,7 @@ def preview_video(
     duration = info["duration"]
     src_bitrate = info["bitrate"]
 
-    has_audio = _has_audio(input_path) and audio_kbps > 0
+    has_audio = audio_kbps > 0 and _has_audio(input_name)
 
     # bitrate budget from size target (mebibytes -> bits), reserving overhead + audio.
     target_bytes = target_mb * 1024 * 1024
@@ -803,13 +903,6 @@ def preview_video(
     vf_filter = ",".join(vf_filters)
 
     cmd = [
-        "ffmpeg",
-        "-hide_banner",
-        "-loglevel",
-        "error",
-        "-y",
-        "-i",
-        input_path,
         "-vf",
         vf_filter,
         "-c:v",
@@ -840,13 +933,10 @@ def preview_video(
 
     if has_audio:
         cmd += ["-c:a", "aac", "-b:a", f"{audio_kbps}k"]
-    else:
-        cmd += ["-an"]
 
     # faststart enables progressive playback / streaming before full download.
-    cmd += ["-movflags", "+faststart", output_path]
-
-    _run_ffmpeg_quietly(cmd)
+    cmd += ["-movflags", "+faststart"]
+    _encode_videos(input_path, [(Path(output_path), cmd)], overwrite, audio=has_audio)
 
     out_size = os.path.getsize(output_path) if os.path.exists(output_path) else 0
 
@@ -890,21 +980,16 @@ def split_video(
     preset: str = "medium",
     uniform: Optional[float] = None,
     drop_last: bool = False,
+    *,
+    overwrite: bool = False,
 ) -> None:
     """Split a long video into shorter clips given split timestamps.
 
     Args:
         input_path: Path to the input video.
         output_dir: Directory to save the clips.
-        timestamps: Sequence of timestamps in seconds.
-            - If ``drop_last=False`` and ``uniform=None``: treated as absolute
-              boundaries; the first segment always starts at 0 and the last
-              one ends at the video duration.
-            - If ``drop_last=True`` and ``uniform is None``: treated as segment
-              lengths; the first segment is [0, timestamps[0]], the second is
-              [timestamps[0], timestamps[0] + timestamps[1]], etc. Any remaining
-              tail of the video is dropped.
-            Ignored if ``uniform`` is not None.
+        timestamps: Absolute cut times in seconds, or successive segment lengths
+            when ``drop_last=True``. Pass an empty sequence for uniform splits.
         codec: Video codec / encoder name for ffmpeg, e.g. ``"h264"``, ``"hevc"``,
             ``"libx264"``, ``"libx265"``, ``"mpeg4"``, ``"h264_nvenc"``, ``"hevc_nvenc"``.
             If None, try to pick a reasonable encoder based on the input codec.
@@ -917,12 +1002,11 @@ def split_video(
             is kept. Cannot be used together with explicit ``timestamps``.
         drop_last: Drop any remaining part of the video that is not explicitly
             covered by timestamps or a full uniform interval.
+        overwrite: Replace existing clips only after validating all encodes.
     """
 
-    os.makedirs(output_dir, exist_ok=True)
-
     info = get_video_info(input_path)
-    duration = info["duration"]
+    duration = info["video_duration"] or info["duration"]
     src_w, src_h = info["width"], info["height"]
     src_fps = info["fps"] if info["fps"] > 0 else None
     src_bitrate = info["bitrate"]
@@ -935,18 +1019,20 @@ def split_video(
     if uniform is not None and timestamps:
         raise ValueError("split_video: specify either timestamps or uniform, not both.")
 
-    # build boundaries
+    if not math.isfinite(duration) or duration <= 0:
+        raise ValueError("split_video: a known positive duration is required.")
     if uniform is not None:
-        if uniform <= 0:
-            raise ValueError("split_video: uniform interval must be > 0.")
-        step = float(uniform)
-        boundaries = [0.0]
-        t = step
-        while t < duration:
-            boundaries.append(t)
-            t += step
-        if not drop_last and boundaries[-1] != duration:
-            boundaries.append(duration)
+        if not math.isfinite(uniform) or uniform <= 0:
+            raise ValueError("split_video: uniform interval must be finite and > 0.")
+        # Compute from the index, not repeated floating-point addition (e.g. 0.1).
+        intervals = duration / uniform
+        nearest = round(intervals)
+        if math.isclose(intervals, nearest, rel_tol=0, abs_tol=1e-9) and nearest > 0:
+            boundaries = [i * uniform for i in range(nearest)] + [duration]
+        else:
+            boundaries = [i * uniform for i in range(math.floor(intervals) + 1)]
+            if not drop_last:
+                boundaries.append(duration)
     else:
         # timestamps-based splitting
         ts = [float(t) for t in timestamps if float(t) > 0.0]
@@ -962,30 +1048,26 @@ def split_video(
                 boundaries.append(acc)
         else:
             # interpret timestamps as absolute boundaries within (0, duration)
-            ts = sorted(t for t in ts if t < duration)
+            ts = sorted({t for t in ts if t < duration})
             boundaries = [0.0] + ts
             if boundaries[-1] != duration:
                 boundaries.append(duration)
 
-    base = os.path.splitext(os.path.basename(input_path))[0]
+    input_name, _ = _video_input(input_path)
+    base = os.path.splitext(os.path.basename(input_name))[0]
 
-    for i in range(len(boundaries) - 1):
-        start = boundaries[i]
-        end = boundaries[i + 1]
+    outputs = []
+    for i, (start, end) in enumerate(zip(boundaries, boundaries[1:])):
         seg_len = max(0.0, end - start)
         seg_seconds = int(round(seg_len))
 
         out_path = os.path.join(output_dir, f"{base}_{i:03d}_{seg_seconds}.mp4")
 
         cmd = [
-            "ffmpeg",
-            "-y",
-            "-i",
-            input_path,
             "-ss",
-            f"{start:.3f}",
+            f"{start:.6f}",
             "-to",
-            f"{end:.3f}",
+            f"{end:.6f}",
             "-c:v",
             codec,
         ]
@@ -1008,13 +1090,11 @@ def split_video(
             dst_fps=src_fps,
         )
 
-        cmd += [
-            "-c:a",
-            "copy",
-            out_path,
-        ]
+        cmd += ["-c:a", "copy"]
+        outputs.append((Path(out_path), cmd))
 
-        subprocess.run(cmd, check=True)
+    _encode_videos(input_path, outputs, overwrite)
+
 
 def main(argv: Optional[Sequence[str]] = None, prog: str = "kivi"):
     import argparse
@@ -1164,6 +1244,12 @@ def main(argv: Optional[Sequence[str]] = None, prog: str = "kivi"):
     )
     parser_split.add_argument("--preset", type=str, default="medium", help="ffmpeg preset.")
 
+    for subparser in (parser_resize, parser_preview, parser_split):
+        subparser.add_argument(
+            "--overwrite", action="store_true",
+            help="Replace existing outputs after successful encoding and validation.",
+        )
+
     args = parser.parse_args(list(argv) if argv is not None else None)
 
     try:
@@ -1178,6 +1264,7 @@ def main(argv: Optional[Sequence[str]] = None, prog: str = "kivi"):
                 codec=args.codec,
                 crf=args.crf,
                 preset=args.preset,
+                overwrite=args.overwrite,
                 fps=args.fps,
             )
         elif args.cmd == "preview":
@@ -1188,6 +1275,7 @@ def main(argv: Optional[Sequence[str]] = None, prog: str = "kivi"):
                 codec=args.codec,
                 crf=args.crf,
                 preset=args.preset,
+                overwrite=args.overwrite,
                 max_resolution=args.max_resolution,
                 min_resolution=args.min_resolution,
                 max_fps=args.max_fps,
@@ -1208,11 +1296,14 @@ def main(argv: Optional[Sequence[str]] = None, prog: str = "kivi"):
                 codec=args.codec,
                 crf=args.crf,
                 preset=args.preset,
+                overwrite=args.overwrite,
                 uniform=args.uniform,
                 drop_last=args.drop_last,
             )
     except subprocess.CalledProcessError as error:
         _exit_subprocess_error(error)
+    except (ValueError, OSError) as error:
+        parser.exit(1, f"{prog}: {error}\n")
 
 
 if __name__ == "__main__":

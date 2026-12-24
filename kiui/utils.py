@@ -183,10 +183,10 @@ def read_image(
     Args:
         path (str): path to the image file.
         mode (Literal["float", "uint8", "pil", "torch", "tensor", "unchanged"], optional): returned image format. Defaults to "float".
-            float: float32 numpy array, range [0, 1];
+            float: float32 numpy array (integer images scaled to [0, 1]; floating-point values retained);
             uint8: uint8 numpy array, range [0, 255];
             pil: PIL image;
-            torch/tensor: float32 torch tensor, range [0, 1];
+            torch/tensor: float32 torch tensor, with the same scaling as float mode;
             unchanged: numpy array with dtype preserved (after optional channel re-ordering).
         order (Literal["RGB", "RGBA", "BGR", "BGRA"], optional): channel order. Defaults to "RGB".
 
@@ -201,14 +201,13 @@ def read_image(
 
         return Image.open(path).convert(order)
 
+    if os.path.splitext(path)[1].lower() == ".exr":
+        os.environ["OPENCV_IO_ENABLE_OPENEXR"] = "1"
+
     import cv2
     import numpy as np
 
-    if path.endswith(".exr"):
-        os.environ["OPENCV_IO_ENABLE_OPENEXR"] = "1"
-        img = cv2.imread(path, cv2.IMREAD_ANYCOLOR | cv2.IMREAD_ANYDEPTH)
-    else:
-        img = cv2.imread(path, cv2.IMREAD_UNCHANGED)
+    img = cv2.imread(path, cv2.IMREAD_UNCHANGED)
 
     if img is None:
         raise FileNotFoundError(f"cannot open image: {path}")
@@ -221,28 +220,33 @@ def read_image(
             elif img.shape[-1] == 3:
                 img = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
 
-        # mix background
-        if img.shape[-1] == 4 and "A" not in order:
-            img = img.astype(np.float32) / 255
-            img = img[..., :3] * img[..., 3:] + (1 - img[..., 3:])
+    drop_alpha = img.ndim == 3 and img.shape[-1] == 4 and "A" not in order
+    if not drop_alpha and (mode == "unchanged" or (mode == "uint8" and img.dtype == np.uint8)):
+        return img
 
-    # mode
+    dtype = img.dtype
+    if np.issubdtype(dtype, np.integer):
+        limits = np.iinfo(dtype)
+        span = float(limits.max - limits.min)
+        # Keep enough precision to round a 16-bit alpha blend back to integer.
+        work_dtype = np.float64 if dtype.itemsize >= 4 or (drop_alpha and dtype.itemsize > 1) else np.float32
+        img = (img.astype(work_dtype) - float(limits.min)) / span
+    if drop_alpha:
+        alpha = np.clip(img[..., 3:], 0, 1)
+        img = img[..., :3] * alpha + (1 - alpha)
+
     if mode == "unchanged":
-        return img
+        if np.issubdtype(dtype, np.integer):
+            img = np.rint(img * span + limits.min)
+        return img.astype(dtype, copy=False)
     if mode == "uint8":
-        if img.dtype != np.uint8:
-            img = (np.clip(img, 0, 1) * 255).astype(np.uint8)
-        return img
+        return np.rint(np.clip(img, 0, 1) * 255).astype(np.uint8)
     elif mode == "float":
-        if img.dtype == np.uint8:
-            img = img.astype(np.float32) / 255
-        return img
+        return img.astype(np.float32, copy=False)
     elif mode in ["tensor", "torch"]:
         import torch
 
-        if img.dtype == np.uint8:
-            img = img.astype(np.float32) / 255
-        return torch.from_numpy(img)
+        return torch.from_numpy(img.astype(np.float32, copy=False))
     else:
         raise ValueError(f"Unknown read_image mode {mode}")
 
@@ -292,7 +296,8 @@ def write_image(
     dir_path = os.path.dirname(path)
     if dir_path != "" and not os.path.exists(dir_path):
         os.makedirs(dir_path, exist_ok=True)
-    cv2.imwrite(path, img)
+    if not cv2.imwrite(path, img):
+        raise OSError(f"failed to write image: {path}")
 
 
 def load_file_from_url(url: str, model_dir: str | None = None, progress: bool = True, file_name: str | None = None) -> str:
@@ -368,21 +373,23 @@ def batch_process_files(
     Args:
         process_fn (Callable): process function.
         path (str): path to a file or a directory containing the files to process.
-        out_path (str): output path of a file or a directory.
+        out_path (str): destination directory for directory inputs, or output file for a single input file.
         overwrite (bool, optional): whether to overwrite existing results. Defaults to False.
         in_format (Sequence[str], optional): input file formats. Defaults to (".jpg", ".jpeg", ".png").
         out_format (str | None, optional): output file format. Defaults to None.
         image_mode (str, optional): for images, the mode to read. Defaults to 'uint8'.
         image_color_order (str, optional): for images, the color order. Defaults to "RGB".
     """
-    if os.path.isdir(path):
-        file_paths = glob.glob(os.path.join(path, "*"))
-        file_paths = [f for f in file_paths if is_format(f, in_format)]
+    input_is_dir = os.path.isdir(path)
+    if input_is_dir:
+        file_paths = [f for f in glob.glob(os.path.join(path, "*")) if os.path.isfile(f) and is_format(f, in_format)]
     else:
         file_paths = [path]
 
-    if os.path.dirname(out_path) != "":
-        os.makedirs(os.path.dirname(out_path), exist_ok=True)
+    output_is_dir = input_is_dir or os.path.isdir(out_path)
+    output_dir = out_path if output_is_dir else os.path.dirname(out_path)
+    if output_dir:
+        os.makedirs(output_dir, exist_ok=True)
 
     try:
         from tqdm import tqdm
@@ -392,7 +399,7 @@ def batch_process_files(
         iterator = file_paths
 
     for file_path in iterator:
-        file_out_path = out_path if len(file_paths) == 1 else os.path.join(out_path, os.path.basename(file_path))
+        file_out_path = os.path.join(out_path, os.path.basename(file_path)) if output_is_dir else out_path
         if out_format is not None:
             file_out_path = os.path.splitext(file_out_path)[0] + out_format
 

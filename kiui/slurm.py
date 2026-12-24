@@ -40,6 +40,20 @@ def _run_cmd(cmd: Sequence[str], timeout: float = 30.0) -> Tuple[int, str, str]:
         return 127, "", "not found"
     except subprocess.TimeoutExpired:
         return 124, "", "timeout"
+    except OSError as exc:
+        return 1, "", str(exc)
+
+
+class _SlurmError(RuntimeError):
+    """An error to report at the CLI boundary, not in the command's data stream."""
+
+
+def _checked_output(cmd: Sequence[str]) -> str:
+    code, out, err = _run_cmd(cmd)
+    if code != 0:
+        raise _SlurmError(f"{cmd[0]} exited with status {code}: {err or 'no diagnostic'}")
+    return out
+
 
 class JobInfo:
     def __init__(self, jid: str, data: Dict[str, str], source: str):
@@ -204,13 +218,13 @@ def get_job_info(target: str) -> List[JobInfo]:
             # Look back 7 days by default for name resolution
             start_date = (datetime.now() - timedelta(days=7)).strftime("%Y-%m-%d")
             cmd = ["sacct", "-n", "-o", "JobID", "--name", target, "-S", start_date, "-X", "-P"]
-            code, out, err = _run_cmd(cmd)
-            if code == 0 and out:
-                job_ids = [line.strip() for line in out.splitlines() if line.strip()]
+            out = _checked_output(cmd)
+            job_ids = [line.strip() for line in out.splitlines() if line.strip()]
+            if not job_ids and code != 0:
+                raise _SlurmError(f"squeue exited with status {code}: {err or 'no diagnostic'}")
 
     if not job_ids:
-        console.print(f"[bold red]Error:[/bold red] No job found matching '{target}'.")
-        return []
+        raise _SlurmError(f"No job found matching '{target}'.")
 
     results = []
     seen_ids = set()
@@ -247,9 +261,9 @@ def get_job_info(target: str) -> List[JobInfo]:
         # Request specific fields we care about
         fields = "JobID,JobName%200,Partition,User,State,ExitCode,Start,End,Elapsed,NodeList,StdOut,StdErr"
         cmd_s = ["sacct", "-j", jid, "-o", fields, "-P", "--units=M"] # -P for pipe, --units=M to force MB
-        code_s, out_s, err_s = _run_cmd(cmd_s)
-        
-        if code_s == 0 and out_s.strip():
+        out_s = _checked_output(cmd_s)
+
+        if out_s.strip():
             lines = out_s.splitlines()
             if len(lines) >= 2:
                 headers = lines[0].split("|")
@@ -264,8 +278,7 @@ def get_job_info(target: str) -> List[JobInfo]:
                     results.append(JobInfo(jid, data, "sacct"))
                     continue
     
-    if not results:
-         console.print(f"[bold red]Error:[/bold red] Could not retrieve info for job(s) {', '.join(job_ids)}")
+        raise _SlurmError(f"Could not retrieve info for job {jid} (scontrol: {err or code}; no accounting record).")
          
     return results
 
@@ -307,11 +320,7 @@ def node_details(target: str, computer: bool = False):
     """
     # 1. Get Node Info
     cmd = ["scontrol", "show", "node", target]
-    code, out, err = _run_cmd(cmd)
-    
-    if code != 0:
-        console.print(f"[bold red]Error getting info for node {target}:[/bold red] {err}")
-        return
+    out = _checked_output(cmd)
 
     # Extract key metrics
     metrics = {}
@@ -365,9 +374,9 @@ def node_details(target: str, computer: bool = False):
     # 2. Get Running Jobs
     # Use %200j to prevent truncation
     cmd_q = ["squeue", "-w", target, "--noheader", "-o", "%i|%u|%200j|%t|%M"]
-    code_q, out_q, err_q = _run_cmd(cmd_q)
-    
-    if code_q == 0 and out_q.strip():
+    out_q = _checked_output(cmd_q)
+
+    if out_q.strip():
         job_rows = []
         for line in out_q.splitlines():
             parts = line.strip().split("|")
@@ -393,11 +402,8 @@ def node_details(target: str, computer: bool = False):
                 table.add_row(*row)
 
             console.print(Panel(table, title=f"Jobs on {target}", border_style="green"))
-    elif code_q == 0:
-        if not computer:
-            console.print(Panel(f"No jobs running on {target}.", border_style="dim"))
-    else:
-        console.print(f"[red]Error fetching jobs: {err_q}[/red]")
+    elif not computer:
+        console.print(Panel(f"No jobs running on {target}.", border_style="dim"))
 
     if computer:
         _print_rows(("Node", "Field", "Value"), plain_rows)
@@ -406,10 +412,10 @@ def node_details(target: str, computer: bool = False):
 def _get_unique_node_summary() -> Tuple[int, Dict[str, int]]:
     """Get unique node counts by state using sinfo -N (one line per node)."""
     cmd = ["sinfo", "-N", "-h", "-o", "%N|%T"]
-    code, out, err = _run_cmd(cmd)
+    out = _checked_output(cmd)
 
     node_state: Dict[str, str] = {}
-    if code == 0 and out.strip():
+    if out.strip():
         for line in out.splitlines():
             parts = line.split("|")
             if len(parts) < 2:
@@ -442,11 +448,7 @@ def info(computer: bool = False):
     """
     # %P: Partition, %a: Avail, %l: TimeLimit, %D: Nodes, %T: State, %N: NodeList
     cmd = ["sinfo", "-o", "%P|%a|%l|%D|%T|%N"]
-    code, out, err = _run_cmd(cmd)
-    
-    if code != 0:
-        console.print(f"[bold red]Error running sinfo:[/bold red] {err}")
-        return
+    out = _checked_output(cmd)
 
     table = Table(box=box.SIMPLE_HEAVY, show_header=True, header_style="bold cyan", expand=True)
     table.add_column("Partition", style="bold")
@@ -535,11 +537,7 @@ def log_output(target: Optional[str] = None, num_lines: Optional[int] = 100, sho
         
         # Get running jobs only
         cmd = ["squeue", "-u", user, "-t", "RUNNING", "-o", "%i|%P|%200j|%u|%t|%M|%D", "--noheader"]
-        code, out, err = _run_cmd(cmd)
-
-        if code != 0:
-            console.print(f"[bold red]Error fetching jobs:[/bold red] {err}")
-            return
+        out = _checked_output(cmd)
 
         if not out.strip():
             console.print(f"[green]No active jobs found for user {user}.[/green]")
@@ -599,8 +597,7 @@ def log_output(target: Optional[str] = None, num_lines: Optional[int] = 100, sho
         # job.err holds the sbatch shell stderr; per-rank logs already combine
         # stdout+stderr, so --stderr always means the batch error log.
         if not available["batch_err"]:
-            console.print(f"[bold red]Error:[/bold red] No stderr log (job.err) found for job {info.jid}.")
-            return
+            raise _SlurmError(f"No stderr log (job.err) found for job {info.jid}.")
         chosen = available["batch_err"]
         chosen_label = "stderr (job.err)"
     elif batch:
@@ -608,8 +605,7 @@ def log_output(target: Optional[str] = None, num_lines: Optional[int] = 100, sho
         chosen_label = "batch (job.out)"
     elif aps:
         if not available["aps"]:
-            console.print(f"[bold red]Error:[/bold red] No APS unified log found for job {info.jid}.")
-            return
+            raise _SlurmError(f"No APS unified log found for job {info.jid}.")
         chosen = available["aps"]
         chosen_label = "APS unified (all ranks)"
     else:
@@ -622,8 +618,7 @@ def log_output(target: Optional[str] = None, num_lines: Optional[int] = 100, sho
             chosen_label = "batch (job.out) — job may not have started yet"
 
     if not chosen:
-        console.print(f"[bold red]Error:[/bold red] No log file found for job {info.jid}.")
-        return
+        raise _SlurmError(f"No log file found for job {info.jid}.")
 
     if not computer:
         console.rule(f"[bold blue]Reading logs for Job {info.jid} — {chosen_label}[/bold blue]", style="blue")
@@ -649,35 +644,74 @@ def log_output(target: Optional[str] = None, num_lines: Optional[int] = 100, sho
 
     try:
         # Use subprocess to stream output to stdout directly
-        subprocess.run(tail_cmd, check=False)
+        subprocess.run(tail_cmd, check=True)
+    except (OSError, subprocess.CalledProcessError) as exc:
+        raise _SlurmError(f"tail: {exc}") from exc
     except KeyboardInterrupt:
         pass
 
 
-def _cancel_jobs(job_ids: List[str], job_names: Optional[Dict[str, str]] = None):
+def _require_pending_rpc(job_ids: Sequence[str]) -> None:
+    """Do not let a state-dependent cancel fall back to client-side filtering."""
+    for option in ("SLURM_CLUSTERS", "SCANCEL_INTERACTIVE", "SCANCEL_SIBLING"):
+        if option in os.environ:
+            raise _SlurmError(f"Refusing --pending: cannot verify local filtered RPC with {option} set.")
+
+    # scancel may fall back for step IDs or federated IDs (bits above MAX_JOB_ID).
+    # Accept local jobs and array tasks/ranges; reject unknown or truncated IDs.
+    local_id = r"([1-9][0-9]{0,7})"
+    array_suffix = r"(?:_(?:[0-9]+|\[[0-9]+(?:[-,:][0-9]+)*(?:%[0-9]+)?\]))?"
+    for jid in job_ids:
+        m = re.fullmatch(local_id + array_suffix, jid)
+        if not m or int(m[1]) > 0x03FFFFFF:
+            raise _SlurmError(f"Refusing --pending: not a verified local job or array ID: {jid!r}.")
+
+    # SchedMD NEWS: 23.11.6 added REQUEST_KILL_JOBS; 23.11.7 fixed array scope.
+    minimum = (23, 11, 7) if any("_" in jid for jid in job_ids) else (23, 11, 6)
+    probes = (
+        ("scancel", ["scancel", "--version"], r"\Aslurm ([^\n]+)\Z"),
+        ("slurmctld", ["scontrol", "show", "config"], r"(?m)^[ \t]*SLURM_VERSION[ \t]*=[ \t]*([^\n]*)$"),
+    )
+    for component, cmd, pattern in probes:
+        try:
+            versions = re.findall(pattern, _checked_output(cmd))
+        except _SlurmError as exc:
+            raise _SlurmError(f"Refusing --pending: could not verify {component}: {exc}") from exc
+        version = versions[0].strip() if len(versions) == 1 else ""
+        match = re.fullmatch(r"([0-9]{2})\.([0-9]{2})\.([0-9]{1,3})", version)
+        if not match or tuple(map(int, match.groups())) < minimum:
+            required = ".".join(map(str, minimum))
+            raise _SlurmError(f"Refusing --pending: need verified {component} >= {required}; got {version!r}.")
+
+
+def _cancel_jobs(job_ids: List[str], job_names: Optional[Dict[str, str]] = None, *,
+                 user: str, pending_only: bool = False):
     """Confirm and cancel a list of job IDs."""
     if not job_ids:
         console.print("[yellow]No jobs to cancel.[/yellow]")
         return
 
+    if pending_only:
+        _require_pending_rpc(job_ids)
+
     console.print(f"[bold red]You are about to cancel {len(job_ids)} job(s):[/bold red]")
+    console.print(f"Owner: {user} | State: {'PENDING only' if pending_only else 'any'}", markup=False)
     for jid in job_ids:
         label = f"  - {jid}"
         if job_names and jid in job_names:
             label += f" ({job_names[jid]})"
-        console.print(label)
+        console.print(label, markup=False)
 
     confirm = questionary.confirm("Are you sure?").ask()
     if not confirm:
         console.print("[yellow]Cancellation aborted.[/yellow]")
         return
 
-    cmd_cancel = ["scancel"] + job_ids
-    code, _, err = _run_cmd(cmd_cancel)
-    if code == 0:
-        console.print(f"[green]Successfully cancelled {len(job_ids)} job(s).[/green]")
-    else:
-        console.print(f"[bold red]Error cancelling jobs:[/bold red] {err}")
+    cmd_cancel = ["scancel", "--ctld", "--user", user]
+    if pending_only:
+        cmd_cancel.append("--state=PENDING")
+    _checked_output([*cmd_cancel, "--", *job_ids])
+    console.print("[green]Cancellation request sent for matching jobs.[/green]")
 
 
 def cancel(
@@ -690,24 +724,26 @@ def cancel(
     Cancel jobs. Direct mode if job IDs given, bulk mode with --all/--pending,
     interactive otherwise.
     """
-    if targets:
-        if all_jobs or pending_only:
-            console.print("[bold red]Error:[/bold red] Job IDs cannot be combined with --all or --pending.")
-            return
-        _cancel_jobs(targets)
-        return
-
+    if targets and (all_jobs or pending_only):
+        raise _SlurmError("Job IDs cannot be combined with --all or --pending.")
+    if not pending_only and os.environ.get("SCANCEL_STATE"):
+        raise _SlurmError("Refusing implicit SCANCEL_STATE; unset it and use --pending for a state-limited cancel.")
     if user is None:
-        user = getpass.getuser()
+        try:
+            import pwd
+            user = pwd.getpwuid(os.geteuid()).pw_name
+        except (ImportError, AttributeError, KeyError, OSError) as exc:
+            raise _SlurmError("Cannot resolve the effective UID's passwd identity; specify --user (-u).") from exc
+    if not user or not user.strip():
+        raise _SlurmError("--user (-u) requires a non-empty user.")
+    if targets:
+        _cancel_jobs(targets, user=user)
+        return
 
     cmd = ["squeue", "-u", user, "-o", "%i|%P|%200j|%u|%t|%M|%D", "--noheader"]
     if pending_only:
-        cmd.extend(["-t", "PD"])
-    code, out, err = _run_cmd(cmd)
-
-    if code != 0:
-        console.print(f"[bold red]Error fetching jobs:[/bold red] {err}")
-        return
+        cmd.extend(["--local", "-t", "PD"])
+    out = _checked_output(cmd)
 
     if not out.strip():
         if pending_only:
@@ -738,7 +774,7 @@ def cancel(
         return
 
     if all_jobs or pending_only:
-        _cancel_jobs(job_ids, job_map)
+        _cancel_jobs(job_ids, job_map, user=user, pending_only=pending_only)
         return
 
     selected_job_ids = questionary.checkbox(
@@ -762,7 +798,7 @@ def cancel(
         console.print("[yellow]No jobs selected.[/yellow]")
         return
 
-    _cancel_jobs(selected_job_ids, job_map)
+    _cancel_jobs(selected_job_ids, job_map, user=user)
 
 
 def queue(user: Optional[str] = None, all_users: bool = False, computer: bool = False):
@@ -780,11 +816,7 @@ def queue(user: Optional[str] = None, all_users: bool = False, computer: bool = 
         cmd.extend(["-u", user])
         title = f"Jobs for user: [bold gold1]{user}[/bold gold1]"
     
-    code, out, err = _run_cmd(cmd)
-    
-    if code != 0:
-        console.print(f"[bold red]Error running squeue:[/bold red] {err}")
-        return
+    out = _checked_output(cmd)
 
     lines = out.splitlines()
     if lines and "JOBID" in lines[0]:
@@ -903,17 +935,15 @@ def history(user: Optional[str] = None, days: int = 3, all_users: bool = False, 
     cmd.extend(["-S", start_date.strftime("%Y-%m-%d")])
 
     title = f"Job History (Last {days} days)"
-    if not all_users:
+    if all_users:
+        cmd.append("--allusers")
+    else:
         if user is None:
             user = getpass.getuser()
         cmd.extend(["-u", user])
         title = f"Job History for user: [bold gold1]{user}[/bold gold1] (Last {days} days)"
-    
-    code, out, err = _run_cmd(cmd)
-    
-    if code != 0:
-        console.print(f"[bold red]Error running sacct:[/bold red] {err}")
-        return
+
+    out = _checked_output(cmd)
 
     lines = out.splitlines()
     
@@ -987,10 +1017,12 @@ def history(user: Optional[str] = None, days: int = 3, all_users: bool = False, 
 
 def _parse_gpu_count(tres_per_node: str) -> int:
     """Extract GPU count from squeue %b (tres-per-node) field."""
-    if not tres_per_node or tres_per_node in ["N/A", "(null)"]:
-        return 0
-    m = re.search(r"gpu[^,]*?:(\d+)", tres_per_node)
-    return int(m.group(1)) if m else 0
+    total = 0
+    for entry in tres_per_node.split(","):
+        match = re.fullmatch(r"(?:gres/)?gpu(?::[^:,]+)?:(\d+)", entry.strip())
+        if match:
+            total += int(match.group(1))
+    return total
 
 
 def usage(partition: Optional[str] = None, top_n: Optional[int] = None, computer: bool = False):
@@ -1001,10 +1033,7 @@ def usage(partition: Optional[str] = None, top_n: Optional[int] = None, computer
     if partition:
         cmd.extend(["-p", partition])
 
-    code, out, err = _run_cmd(cmd)
-    if code != 0:
-        console.print(f"[bold red]Error running squeue:[/bold red] {err}")
-        return
+    out = _checked_output(cmd)
 
     users: Dict[str, Dict[str, int]] = {}
 
@@ -1105,10 +1134,7 @@ def pending(user: Optional[str] = None, top_n: int = 10, computer: bool = False)
         "squeue", "-t", "PD", "--sort=-Q",
         "--noheader", "-o", "%Q|%i|%P|%200j|%u|%M|%D|%R|%V",
     ]
-    code, out, err = _run_cmd(cmd)
-    if code != 0:
-        console.print(f"[bold red]Error running squeue:[/bold red] {err}")
-        return
+    out = _checked_output(cmd)
 
     rows_all = []
     rows_me = []
@@ -1209,14 +1235,16 @@ def main(argv: Optional[Sequence[str]] = None, prog: str = "ks"):
 
     # Queue command
     q_parser = sub.add_parser("queue", aliases=["q"], help="Show jobs (squeue)")
-    q_parser.add_argument("--all", "-a", action="store_true", help="Show jobs from all users")
-    q_parser.add_argument("--user", "-u", type=str, help="Show jobs from specific user")
+    q_scope = q_parser.add_mutually_exclusive_group()
+    q_scope.add_argument("--all", "-a", action="store_true", help="Show jobs from all users")
+    q_scope.add_argument("--user", "-u", type=str, help="Show jobs from specific user")
 
     # History command
     h_parser = sub.add_parser("history", aliases=["h"], help="Show job history (sacct)")
     h_parser.add_argument("--days", "-d", type=int, default=3, help="Number of days to look back (default: 3)")
-    h_parser.add_argument("--all", "-a", action="store_true", help="Show jobs from all users")
-    h_parser.add_argument("--user", "-u", type=str, help="Show jobs from specific user")
+    h_scope = h_parser.add_mutually_exclusive_group()
+    h_scope.add_argument("--all", "-a", action="store_true", help="Show jobs from all users")
+    h_scope.add_argument("--user", "-u", type=str, help="Show jobs from specific user")
 
     # Log command
     l_parser = sub.add_parser("log", aliases=["l"], help="Show job logs (per-rank training log by default)")
@@ -1258,9 +1286,19 @@ def main(argv: Optional[Sequence[str]] = None, prog: str = "ks"):
     args = parser.parse_args(list(argv) if argv is not None else None)
 
     global console
-    if args.computer:
-        console = Console(no_color=True, force_terminal=False)
+    previous_console = console
+    try:
+        if args.computer:
+            # Only TSV rows (or streamed log data) belong on stdout.
+            console = Console(stderr=True, no_color=True, force_terminal=False)
+        _dispatch(args)
+    except _SlurmError as exc:
+        parser.exit(1, f"{prog}: {exc}\n")
+    finally:
+        console = previous_console
 
+
+def _dispatch(args):
     if args.cmd in ["info", "i"]:
         if args.target:
             node_details(args.target, computer=args.computer)
@@ -1280,8 +1318,6 @@ def main(argv: Optional[Sequence[str]] = None, prog: str = "ks"):
         pending(user=args.user, top_n=args.top, computer=args.computer)
     elif args.cmd in ["usage", "u"]:
         usage(partition=args.partition, top_n=args.top, computer=args.computer)
-    else:
-        parser.print_help()
 
 if __name__ == "__main__":
     main()

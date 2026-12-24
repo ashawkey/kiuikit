@@ -1,35 +1,36 @@
 name: docs
 
 on:
-  # push:
-  #   branches: [main]
   release:
-    types: [created]
+    types: [published]
   workflow_dispatch:
 
 jobs:
   docs:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write  # publish the generated site to gh-pages
     steps:
       # Check out source
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
 
       - name: Set up Python
-        uses: actions/setup-python@v3
+        uses: actions/setup-python@v5
         with:
-          python-version: "3.10"
+          python-version: "3.11"
 
       # Build documentation
       - name: Building documentation
         run: |
           pip install --upgrade pip
-          pip install -e ".[full]"
-          pip install -r docs/requirements.txt
+          # Autodoc imports mesh/camera modules, but never renders or uses CUDA.
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install . numpy scipy trimesh packaging opencv-python-headless -r docs/requirements.txt
           sphinx-build docs/source docs/build -b dirhtml
 
       # Deploy
       - name: Deploy to GitHub Pages
-        uses: peaceiris/actions-gh-pages@v3
+        uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }} # Note that the GITHUB_TOKEN is NOT a personal access token. A GitHub Actions runner automatically creates a GITHUB_TOKEN secret to authenticate in your workflow. So, you can start to deploy immediately without any configuration.
           publish_dir: ./docs/build
