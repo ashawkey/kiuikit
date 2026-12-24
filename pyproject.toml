@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "kiui"
-version = "0.3.5"
-description = "A toolkit for 3D vision"
+version = "0.4.0"
+description = "A personal toolkit for system, video, Slurm, and 3D vision utilities"
 readme = { file = "README.md", content-type = "text/markdown" }
 license = { file = "LICENSE" }
 authors = [
@@ -26,36 +26,30 @@ dependencies = [
 
 [project.optional-dependencies]
 full = [
-  "torch", # keep this so the doc can be built successfully
+  "torch",
   "tqdm",
   "numpy",
   "scipy",
-  "scikit-image",
   "scikit-learn",
-  "pandas",
+  "pillow",
+  "packaging",
   "trimesh",
   "pygltflib",
-  "matplotlib",
   "opencv-python",
   "imageio",
   "imageio-ffmpeg",
   "dearpygui",
-  "tyro",
-  "viser",
-  "pymeshlab",
-  "huggingface_hub",
-  "PyMCubes",
   "fbxloader",
   "envlight",
 ]
 
 [project.scripts]
-kire = "kiui.render:main"
-kisr = "kiui.sr:main"
-kivi = "kiui.video:main"
+kiui = "kiui.__main__:main"
 kiss = "kiui.sys:main"
 ks = "kiui.slurm:main"
+kivi = "kiui.video:main"
 kidot = "kiui.dot:main"
+kire = "kiui.render:main"
 
 [tool.setuptools]
 include-package-data = true

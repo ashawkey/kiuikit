@@ -1,18 +1,18 @@
+from __future__ import annotations
+
 import os
 import subprocess
 import json
 import math
 import sys
-from typing import Tuple
+from typing import TYPE_CHECKING, Any, Dict, List, Literal, Optional, Sequence, Tuple, Union
 
-import cv2
-import numpy as np
-import torch
 from rich.console import Console
 from rich.table import Table
 
-from kiui.typing import *
-from kiui.utils import read_image
+if TYPE_CHECKING:
+    from numpy import ndarray
+    from torch import Tensor
 
 
 def read_video(
@@ -32,6 +32,9 @@ def read_video(
         video: Video frames in the requested format.
         fps: Frames per second of the video.
     """
+
+    import cv2
+    import numpy as np
 
     cap = cv2.VideoCapture(path)
     if not cap.isOpened():
@@ -60,6 +63,8 @@ def read_video(
     elif mode == "float":
         return video.astype(np.float32) / 255.0, float(fps)
     elif mode in ["torch", "tensor"]:
+        import torch
+
         return torch.from_numpy(video.astype(np.float32) / 255.0), float(fps)
     else:
         raise ValueError(f"Unknown read_video mode {mode}")
@@ -83,7 +88,11 @@ def write_video(
         codec: FourCC codec string for OpenCV, e.g. ``"mp4v"``, ``"XVID"``.
     """
 
-    if torch.is_tensor(video):
+    import cv2
+    import numpy as np
+
+    torch_mod = sys.modules.get("torch")
+    if torch_mod is not None and torch_mod.is_tensor(video):
         video = video.detach().cpu().numpy()
 
     if video.ndim == 3:
@@ -231,28 +240,36 @@ def print_video_info(path: str) -> None:
 
     if is_image:
         # image info: resolution, format, file size, compression, channels
-        # Use kiui's image reader (handles EXR + preserves dtype for correct raw-size reporting)
-        img = read_image(path, mode="unchanged", order="RGBA")
-        if img is None:
-            raise FileNotFoundError(f"cannot open image: {path}")
-
-        if img.ndim == 2:
-            h, w = img.shape
-            c = 1
-        else:
-            h, w, c = img.shape
-
         filesize = os.path.getsize(path) if os.path.exists(path) else 0
-        # raw_size: uncompressed bytes, based on actual dtype (EXR is often float16/float32).
-        raw_size = int(w * h * c * int(getattr(img.dtype, "itemsize", 1)))
-        compression_ratio = (raw_size / filesize) if filesize > 0 else 0.0
-
         fmt = ext.lstrip(".").upper() or "UNKNOWN"
+
+        try:
+            from kiui.utils import read_image
+
+            img = read_image(path, mode="unchanged", order="RGBA")
+            if img.ndim == 2:
+                h, w = img.shape
+                c = 1
+            else:
+                h, w, c = img.shape
+            dtype_str = str(img.dtype)
+            itemsize = int(getattr(img.dtype, "itemsize", 1))
+        except ImportError:
+            # Minimal-install fallback using ffprobe
+            probe = get_video_info(path)
+            w, h = probe["width"], probe["height"]
+            c = None
+            dtype_str = probe.get("codec") or "unknown"
+            itemsize = 1
+
+        raw_size = int(w * h * (c or 3) * itemsize)
+        compression_ratio = (raw_size / filesize) if filesize > 0 else 0.0
 
         table.add_row("Type", "Image")
         table.add_row("Resolution", f"{w} x {h}")
-        table.add_row("Channels", str(c))
-        table.add_row("DType", str(img.dtype))
+        if c is not None:
+            table.add_row("Channels", str(c))
+        table.add_row("DType", dtype_str)
         table.add_row("Format", fmt)
         table.add_row("File size", _fmt_bytes(filesize))
         if compression_ratio > 0:
@@ -999,10 +1016,10 @@ def split_video(
 
         subprocess.run(cmd, check=True)
 
-def main():
+def main(argv: Optional[Sequence[str]] = None, prog: str = "kivi"):
     import argparse
 
-    parser = argparse.ArgumentParser(description="Simple video tools based on OpenCV + ffmpeg.")
+    parser = argparse.ArgumentParser(prog=prog, description="Simple video tools based on ffmpeg.")
     subparsers = parser.add_subparsers(dest="cmd", required=True)
 
     # info
@@ -1147,7 +1164,7 @@ def main():
     )
     parser_split.add_argument("--preset", type=str, default="medium", help="ffmpeg preset.")
 
-    args = parser.parse_args()
+    args = parser.parse_args(list(argv) if argv is not None else None)
 
     try:
         if args.cmd == "info":

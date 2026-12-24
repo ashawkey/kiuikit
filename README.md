@@ -10,48 +10,44 @@
     <a href="https://kit.kiui.moe/">Documentation</a>
 </p>
 
-A niche toolkit for computer vision (especially 3D vision) tasks.
+A personal toolkit for system, Slurm, video, dotfiles, and 3D vision utilities.
 
 ### Install
 
 ```bash
-# released
-pip install kiui # install the minimal package
-pip install kiui[full] # install optional dependencies
+# minimal package (all lightweight CLI tools + core Python utilities)
+pip install kiui
 
-# latest
-pip install git+https://github.com/ashawkey/kiuikit.git # only the minimal package
+# with optional CV/3D dependencies (torch, opencv, trimesh, dearpygui, ...)
+pip install "kiui[full]"
+
+# latest from git
+pip install git+https://github.com/ashawkey/kiuikit.git
 ```
 
-### Highlights
+### CLI Tools
 
-**CLI tools:**
+All CLI tools are available under the unified `kiui <command>` entry point, as well as short aliases:
 
-| Command | Description |
-|---------|-------------|
-| `kire` | GUI 3D mesh viewer with PBR rendering, auto-rotate, save video |
-| `kisr` | Super-resolution (Real-ESRGAN) |
-| `kivi` | Video/image info, resize, preview (capped-CRF), split |
-| `kiss` | System information — OS, CPU, GPU, torch, CUDA, conda |
-| `ks` | Slurm job management — queue, history, logs, cancel, usage |
-| `kidot` | One-command Linux dotfiles (bash, vim, tmux) and `~/bin` CLI tools setup |
+| Unified CLI | Alias | Description |
+|-------------|-------|-------------|
+| `kiui sys` | `kiss` | System information — OS, CPU, memory, storage, GPU, PyTorch/CUDA/Triton |
+| `kiui slurm` | `ks` | Slurm job management — info, job, queue, history, log, cancel, pending, usage |
+| `kiui video` | `kivi` | Video/image info, resize, preview (capped-CRF), split |
+| `kiui dot` | `kidot` | One-command Linux dotfiles (bash, vim, tmux) and `~/bin` CLI tools setup |
+| `kiui render` | `kire` | GUI 3D mesh viewer & offline renderer with PBR, auto-rotate, save video |
 
-**Python library:**
+Run `kiui --help` to list all commands, or `kiui <command> --help` (e.g. `kiui video --help` / `kivi --help`).
+
+### Python Library
 
 | Module | Highlights |
 |--------|-----------|
-| `kiui.lo()` | Rich-based inspection of arrays, tensors, and any object |
-| `kiui.Mesh` | Torch-native 3D mesh — load `.obj/.glb/.ply/.fbx`, export, auto-UV, auto-normalize |
-| `kiui.read_video` / `write_video` | Video I/O with numpy/torch support |
-| `kiui.read_image` / `write_image` | Image I/O with float/HDR support |
-| `kiui.op` | Vector math (`dot`, `length`, `safe_normalize`) working on both torch & numpy |
-| `kiui.cam` | `OrbitCamera`, projection / unprojection utilities |
-| `kiui.quaternion` | Quaternion math (norm, multiply, slerp, to/from matrices) for torch & numpy |
-| `kiui.nn` | Standalone PyTorch NN blocks — MLP, DiT, UNet 2D/3D, VAE, attention, flow matching |
-| `kiui.gridencoder` | Hash-grid encoding with CUDA backend |
-| `kiui.lpips` | Clean LPIPS perceptual loss (SqueezeNet) |
-| `kiui.timer` | CUDA-synchronized timer (context manager & decorator) |
-| `kiui.equirect` | Equirectangular (360°) / cubemap utilities |
-| `kiui.geocalib` | Single-image camera intrinsics estimation |
+| `kiui.utils` (re-exported on `kiui`) | `lo()` / `log()` inspection, `seed_everything`, JSON/pickle/image I/O, `batch_process_files` |
+| `kiui.video` | `read_video` / `write_video`, `get_video_info`, `resize_video`, `preview_video`, `split_video` |
+| `kiui.timer` | `sync_timer` context manager & decorator (CUDA-synchronized when active, wall-clock fallback) |
+| `kiui.op` | Vector & image helpers (`dot`, `length`, `safe_normalize`, `uv_padding`, `recenter`) for torch & numpy |
+| `kiui.cam` | `OrbitCamera`, projection / unprojection & camera pose utilities |
+| `kiui.mesh` | Torch-native `Mesh` — load `.obj/.glb/.ply/.fbx`, export, auto-UV, auto-normalize |
 
-See the [documentation](https://kit.kiui.moe/) for full API details.
+See the [documentation](https://kit.kiui.moe/) for full API and CLI details.

@@ -7,8 +7,8 @@ Wraps Slurm CLI with clean and beautiful output using `rich` tables and panels.
 ## Examples
 
 ```bash
-python -m kiui.slurm --help
-# short cut:
+kiui slurm --help
+# short alias:
 ks --help
 
 # check cluster information (sinfo) — partitions, nodes, state with color

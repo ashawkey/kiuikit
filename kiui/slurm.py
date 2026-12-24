@@ -1195,8 +1195,8 @@ def pending(user: Optional[str] = None, top_n: int = 10, computer: bool = False)
         console.print(Panel(_build_table(rows_me, top_n), title=title_me, border_style="green"))
 
 
-def main():
-    parser = argparse.ArgumentParser(prog="ks", description="kiui slurm utilities")
+def main(argv: Optional[Sequence[str]] = None, prog: str = "ks"):
+    parser = argparse.ArgumentParser(prog=prog, description="kiui slurm utilities")
     sub = parser.add_subparsers(dest="cmd", required=True)
 
     # Info command
@@ -1255,7 +1255,7 @@ def main():
             help="Print plain tab-separated rows without ANSI styling or table formatting",
         )
 
-    args = parser.parse_args()
+    args = parser.parse_args(list(argv) if argv is not None else None)
 
     global console
     if args.computer:

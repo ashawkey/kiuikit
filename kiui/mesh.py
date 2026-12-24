@@ -5,8 +5,11 @@ import trimesh
 import numpy as np
 from packaging import version
 
+from typing import Literal, Optional
+
+from torch import Tensor
+
 from kiui.op import safe_normalize, dot
-from kiui.typing import *
 
 class Mesh:
     """
@@ -104,12 +107,7 @@ class Mesh:
         
         # clean
         if clean:
-            from kiui.mesh_utils import clean_mesh
-            vertices = mesh.v.detach().cpu().numpy()
-            triangles = mesh.f.detach().cpu().numpy()
-            vertices, triangles = clean_mesh(vertices, triangles, remesh=False)
-            mesh.v = torch.from_numpy(vertices).contiguous().float().to(mesh.device)
-            mesh.f = torch.from_numpy(triangles).contiguous().int().to(mesh.device)
+            raise NotImplementedError("Mesh.load(..., clean=True) is no longer supported (kiui.mesh_utils was removed).")
 
         # auto-normalize
         if resize:

@@ -486,8 +486,8 @@ def get_os_info():
     console.print(Panel(_kv_table("Network", host_rows), title="Network", border_style="blue"))
 
 
-def main(argv: Optional[Sequence[str]] = None):
-    parser = argparse.ArgumentParser(prog="kiss", description="kiui system utilities")
+def main(argv: Optional[Sequence[str]] = None, prog: str = "kiss"):
+    parser = argparse.ArgumentParser(prog=prog, description="kiui system utilities")
     sub = parser.add_subparsers(dest="cmd", required=True)
 
     sub.add_parser("os", help="Print OS/system information")

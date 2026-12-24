@@ -710,9 +710,9 @@ def run_setup(
     return 1 if any(r.status == "failed" for r in results) else 0
 
 
-def main(argv: Optional[Sequence[str]] = None) -> None:
+def main(argv: Optional[Sequence[str]] = None, prog: str = "kidot") -> None:
     parser = argparse.ArgumentParser(
-        prog="kidot",
+        prog=prog,
         description="One-command setup for Linux dotfiles (bash, vim, tmux) and ~/bin CLI tools.",
     )
     parser.add_argument(

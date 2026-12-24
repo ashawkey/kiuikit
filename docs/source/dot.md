@@ -8,6 +8,7 @@
 
 ```bash
 # one-command full setup (dotfiles + ~/bin CLI tools)
+kiui dot   # or short alias: kidot
 kidot
 
 # update CLI tools already installed in ~/bin

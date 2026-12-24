@@ -14,6 +14,6 @@ def _load_config(config_path: str | Path | None = None) -> dict:
         else:
             return {}
     with open(config_path, 'r') as f:
-        return yaml.safe_load(f)
+        return yaml.safe_load(f) or {}
     
 conf = _load_config()

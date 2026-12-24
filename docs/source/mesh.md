@@ -1,12 +1,11 @@
 # Mesh
 
-`kiui.mesh.Mesh` class provides an implementation of triangle meshes in PyTorch.
-
-`kiui.mesh_utils` provides utility functions for mesh processing and loss functions.
+`kiui.mesh.Mesh` provides a PyTorch-native triangle mesh implementation supporting `.obj`, `.ply`, `.glb`/`.gltf`, and `.fbx` (geometry) files.
 
 ### Examples
 
 ```python
+import torch
 import kiui
 from kiui.mesh import Mesh
 
@@ -17,7 +16,7 @@ mesh = Mesh.load('model.glb', device=device)
 # inspect attributes
 kiui.lo(mesh.v, mesh.f, mesh.albedo, mesh.vt, mesh.ft, mesh.vn, mesh.fn)
 
-# write mesh (can change to obj format)
+# write mesh (can change format)
 mesh.write('model.obj')
 ```
 
@@ -25,7 +24,4 @@ mesh.write('model.obj')
 ### API
 
 .. automodule:: kiui.mesh
-   :members:
-
-.. automodule:: kiui.mesh_utils
    :members:

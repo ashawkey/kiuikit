@@ -2,7 +2,6 @@ import numpy as np
 from scipy.spatial.transform import Rotation
 
 from kiui.op import safe_normalize
-from kiui.typing import *
 
 
 def to_homo(mat: np.ndarray, eye: bool = True) -> np.ndarray:

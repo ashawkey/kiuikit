@@ -10,10 +10,9 @@ We provide a convenient mesh renderer based on:
 
 ### Usage
 ```bash
-# invoke renderer
-kire --help 
-# this is short for
-python -m kiui.render --help
+# invoke renderer (unified CLI or short alias)
+kiui render --help
+kire --help
 ```
 
 ### Examples

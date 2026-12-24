@@ -6,15 +6,10 @@ Utilities for reading, writing, inspecting and processing videos. Also supports 
 
 ## CLI
 
-You can use the video tools either via the module:
+You can use the video tools via the unified CLI or the `kivi` short alias:
 
 ```bash
-python -m kiui.video --help
-```
-
-or via the `kivi` shortcut:
-
-```bash
+kiui video --help
 kivi --help
 ```
 

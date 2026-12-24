@@ -1,33 +1,60 @@
 import os
-import cv2
-import tqdm
 import argparse
-import numpy as np
+from typing import Optional, Sequence
 
-import torch
-import torch.nn.functional as F
-
-try:
-    import nvdiffrast.torch as dr
-except Exception:
-    print('[WARN] try to install nvdiffrast with `pip install git+https://github.com/NVlabs/nvdiffrast`')
-    os.system('pip install git+https://github.com/NVlabs/nvdiffrast')
-    import nvdiffrast.torch as dr
-
+_DEPS_LOADED = False
 GUI_AVAILABLE = True
-try:
-    import dearpygui.dearpygui as dpg
-except Exception:
-    print('[WARN] cannot import dearpygui, assume running with --wogui')
-    GUI_AVAILABLE = False
 
-from kiui.mesh import Mesh
-from kiui.cam import OrbitCamera
-from kiui.op import safe_normalize
+
+def _load_render_deps():
+    global _DEPS_LOADED, GUI_AVAILABLE
+    global cv2, tqdm, np, torch, F, dr, dpg, Mesh, OrbitCamera, safe_normalize
+
+    if _DEPS_LOADED:
+        return
+
+    import cv2 as _cv2
+    import tqdm as _tqdm
+    import numpy as _np
+    import torch as _torch
+    import torch.nn.functional as _F
+
+    try:
+        import nvdiffrast.torch as _dr
+    except ImportError as exc:
+        raise ImportError(
+            "nvdiffrast is required for kiui.render. "
+            "Install it with: pip install git+https://github.com/NVlabs/nvdiffrast"
+        ) from exc
+
+    try:
+        import dearpygui.dearpygui as _dpg
+        GUI_AVAILABLE = True
+    except Exception:
+        print('[WARN] cannot import dearpygui, assume running with --wogui')
+        _dpg = None
+        GUI_AVAILABLE = False
+
+    from kiui.mesh import Mesh as _Mesh
+    from kiui.cam import OrbitCamera as _OrbitCamera
+    from kiui.op import safe_normalize as _safe_normalize
+
+    cv2 = _cv2
+    tqdm = _tqdm
+    np = _np
+    torch = _torch
+    F = _F
+    dr = _dr
+    dpg = _dpg
+    Mesh = _Mesh
+    OrbitCamera = _OrbitCamera
+    safe_normalize = _safe_normalize
+    _DEPS_LOADED = True
 
 
 class GUI:
     def __init__(self, opt):
+        _load_render_deps()
         self.opt = opt
         self.W = opt.W
         self.H = opt.H
@@ -430,9 +457,9 @@ class GUI:
             self.step()
             dpg.render_dearpygui_frame()
 
-def main():
+def main(argv: Optional[Sequence[str]] = None, prog: str = "kire"):
     
-    parser = argparse.ArgumentParser()
+    parser = argparse.ArgumentParser(prog=prog, description="Interactive 3D mesh viewer and offline renderer.")
     parser.add_argument('mesh', type=str, help="path to mesh (obj, ply, glb, ...)")
     parser.add_argument('--pbr', action='store_true', help="enable PBR material")
     parser.add_argument('--envmap', type=str, default=None, help="hdr env map path for pbr")
@@ -451,7 +478,7 @@ def main():
     parser.add_argument('--save_video', type=str, default=None, help="path to save rendered video")
     parser.add_argument('--preset_wire', action='store_true', help="use preset for emphasizing white wireframe on blue material")
 
-    opt = parser.parse_args()
+    opt = parser.parse_args(list(argv) if argv is not None else None)
 
     gui = GUI(opt)
 
