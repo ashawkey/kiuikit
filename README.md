@@ -34,6 +34,7 @@ pip install git+https://github.com/ashawkey/kiuikit.git # only the minimal packa
 | `kivi` | Video/image info, resize, preview (capped-CRF), split |
 | `kiss` | System information — OS, CPU, GPU, torch, CUDA, conda |
 | `ks` | Slurm job management — queue, history, logs, cancel, usage |
+| `kidot` | One-command Linux dotfiles (bash, vim, tmux) and `~/bin` CLI tools setup |
 
 **Python library:**
 

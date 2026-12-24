@@ -55,6 +55,7 @@ kisr = "kiui.sr:main"
 kivi = "kiui.video:main"
 kiss = "kiui.sys:main"
 ks = "kiui.slurm:main"
+kidot = "kiui.dot:main"
 
 [tool.setuptools]
 include-package-data = true

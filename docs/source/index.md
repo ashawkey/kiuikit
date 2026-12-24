@@ -38,6 +38,7 @@ pip install -U git+https://github.com/ashawkey/kiuikit.git
    :titlesonly:
 
    ./sys.md
+   ./dot.md
    ./render.md
    ./blender.md
    ./remesh.md

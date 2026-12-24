@@ -1,0 +1,197 @@
+"" Vundle start
+set nocompatible              
+if exists('g:did_load_filetypes')
+  filetype off
+endif
+
+execute 'set runtimepath+=' . fnameescape(expand('~/.vim/bundle/Vundle.vim'))
+call vundle#begin()
+
+Plugin 'VundleVim/Vundle.vim'
+
+
+Plugin 'tomasr/molokai'
+Plugin 'altercation/vim-colors-solarized'
+"Plugin 'valloric/youcompleteme'
+"Plugin 'vim-airline/vim-airline'
+"Plugin 'vim-airline/vim-airline-themes'
+"Plugin 'tpope/vim-surround'
+Plugin 'scrooloose/nerdtree'
+Plugin 'ervandew/supertab'
+Plugin 'ojroques/vim-oscyank'
+"Plugin 'terryma/vim-multiple-cursors'
+
+
+call vundle#end()            " required
+
+filetype plugin indent on    " required
+"" Vundle end
+
+
+" encoding
+set encoding=utf-8
+set fileencodings=utf-8
+
+" BackSpace
+set backspace=indent,eol,start
+
+" Tab
+set tabstop=4
+set softtabstop=0
+set shiftwidth=4
+set expandtab
+
+" hidden buffers
+set hidden
+
+" mouse is sometimes better
+set mouse=a 
+
+" Search
+set hlsearch
+set incsearch
+set ignorecase
+set smartcase
+
+" Directories for swp files
+set nobackup
+set noswapfile
+
+set fileformats=unix,dos,mac
+set showcmd
+set shell=/bin/bash
+
+" visual
+syntax on
+set ruler
+set number
+set nowrap
+
+let no_buffers_menu=1
+if !empty(globpath(&runtimepath, 'colors/molokai.vim', 1))
+  colorscheme molokai
+endif
+
+set mousemodel=popup
+set t_Co=256 "color mapping
+set guioptions=egmrti
+set gfn=Monospace\ 10
+
+" blinking
+set gcr=a:blinkon0
+
+set scrolloff=3
+set laststatus=2
+
+set modeline
+set modelines=10
+
+set title
+set titleold="Terminal"
+set titlestring=%F
+
+set statusline=%F%m%r%h%w%=(%{&ff}/%Y)\ (line\ %l\/%L,\ col\ %c)\
+
+" search mapping
+nnoremap n nzzzv
+nnoremap N Nzzzv
+
+" mappings
+cnoreabbrev W! w!
+cnoreabbrev Q! q!
+cnoreabbrev Qall! qall!
+cnoreabbrev Wq wq
+cnoreabbrev Wa wa
+cnoreabbrev wQ wq
+cnoreabbrev WQ wq
+cnoreabbrev W w
+cnoreabbrev Q q
+cnoreabbrev Qall qall
+map <C-n> :NERDTreeToggle<CR>
+set pastetoggle=<F3>
+
+" Send unnamed yanks to the local terminal's clipboard through OSC 52.
+if exists('##TextYankPost')
+  augroup vimrc-oscyank
+    autocmd!
+    autocmd TextYankPost * if exists('*OSCYankRegister') && v:event.operator ==# 'y' && v:event.regname ==# '' | call OSCYankRegister('"') | endif
+  augroup END
+endif
+
+" vim only enables bracketed paste for xterm-like $TERM; inside tmux/screen a
+" paste would be typed in and auto-indented line by line
+if &term =~# '^\(screen\|tmux\)'
+  let &t_BE = "\e[?2004h"
+  let &t_BD = "\e[?2004l"
+  exec "set t_PS=\e[200~"
+  exec "set t_PE=\e[201~"
+endif
+
+" airline
+let g:airline_theme = 'powerlineish'
+let g:airline#extensions#syntastic#enabled = 1
+let g:airline#extensions#branch#enabled = 1
+let g:airline#extensions#tabline#enabled = 1
+let g:airline#extensions#tagbar#enabled = 1
+let g:airline_skip_empty_sections = 1
+
+
+" remember cursor
+augroup vimrc-remember-cursor-position
+  autocmd!
+  autocmd BufReadPost * if line("'\"") > 1 && line("'\"") <= line("$") | exe "normal! g`\"" | endif
+augroup END
+
+" early sync
+augroup vimrc-sync-fromstart
+  autocmd!
+  autocmd BufEnter * :syntax sync maxlines=200
+augroup END
+
+set autoread
+
+
+" Build and run the current file; F6 runs an existing native build.
+nnoremap <F5> :call <SID>CompileRun()<CR>
+inoremap <F5> <Esc>:call <SID>CompileRun()<CR>
+nnoremap <F6> :call <SID>RunBinary()<CR>
+
+function! s:RunBinary() abort
+  if !empty(expand('%'))
+    execute '!' . shellescape(expand('%:p:r'), 1)
+  endif
+endfunction
+
+function! s:CompileRun() abort
+  if index(['c', 'cpp', 'java', 'sh'], &filetype) < 0
+    return
+  endif
+  write
+  let source = shellescape(expand('%:p'), 1)
+  if &filetype ==# 'c' || &filetype ==# 'cpp'
+    let compiler = &filetype ==# 'c' ? 'gcc' : 'g++ -std=c++11'
+    execute '!' . compiler . ' ' . source . ' -o ' . shellescape(expand('%:p:r'), 1)
+    if v:shell_error == 0
+      call s:RunBinary()
+    endif
+  elseif &filetype ==# 'java'
+    execute '!javac ' . source
+    if v:shell_error == 0
+      execute '!java -cp ' . shellescape(expand('%:p:h'), 1) . ' ' . shellescape(expand('%:t:r'), 1)
+    endif
+  elseif &filetype ==# 'sh'
+    execute '!' . source
+  endif
+endfunction
+
+
+" some abbr
+iab #c++ #include <iostream><CR>using namespace std;<CR>int main(){<CR><CR>}
+iab #b /******************************************
+iab #e <Space>******************************************/
+iab scanf scanf("%",)
+iab printf printf("%",)
+
+" leader
+let mapleader=";"
+
